@@ -1,0 +1,8 @@
+packages:
+  - backend
+  - frontend
+  - tests
+
+ignoredBuiltDependencies:
+  - esbuild
+  - vue-demi

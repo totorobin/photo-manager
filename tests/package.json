@@ -1,0 +1,19 @@
+{
+  "name": "@photo-manager/tests",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "bdd:gen": "bddgen"
+  },
+  "dependencies": {
+    "@cucumber/cucumber": "^10.9.0",
+    "@playwright/test": "^1.47.0",
+    "playwright-bdd": "^7.4.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5"
+  }
+}

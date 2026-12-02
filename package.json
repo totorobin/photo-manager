@@ -1,0 +1,13 @@
+{
+  "name": "photo-manager",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm run --parallel -r --if-present dev",
+    "build": "pnpm run -r --if-present build",
+    "test": "pnpm --filter @photo-manager/tests run test",
+    "test:ui": "pnpm --filter @photo-manager/tests run test:ui",
+    "typecheck": "pnpm run -r --if-present typecheck",
+    "lint": "eslint . --ext .ts,.vue"
+  }
+}

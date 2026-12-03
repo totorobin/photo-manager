@@ -1,0 +1,35 @@
+{
+  "productName": "photo-manager",
+  "version": "0.1.0",
+  "identifier": "com.photo-manager.app",
+  "build": {
+    "frontendDist": "../frontend/dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "pnpm --filter @photo-manager/frontend run dev",
+    "beforeBuildCommand": "pnpm --filter @photo-manager/frontend run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Photo Manager",
+        "width": 1280,
+        "height": 800,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

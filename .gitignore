@@ -3,3 +3,8 @@ dist/
 .env
 *.local
 .DS_Store
+
+# Tauri
+src-tauri/target/
+src-tauri/gen/android/
+src-tauri/gen/apple/

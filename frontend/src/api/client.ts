@@ -1,6 +1,1 @@
-import axios from 'axios';
-
-export const api = axios.create({
-  baseURL: '/api',
-  timeout: 30000,
-});
+export { invoke } from '@tauri-apps/api/core';

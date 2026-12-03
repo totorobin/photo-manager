@@ -3,7 +3,8 @@
     <button class="btn-close" @click="$emit('close')">✕</button>
     <button class="btn-prev" :disabled="current === 0" @click="current--">‹</button>
     <div class="lightbox-content">
-      <img :src="images[current]" :alt="names[current]" />
+      <img v-if="resolvedSrc" :src="resolvedSrc" :alt="names[current]" />
+      <div v-else class="loading-spinner">Loading…</div>
       <p class="caption">{{ names[current] }} ({{ current + 1 }} / {{ images.length }})</p>
     </div>
     <button class="btn-next" :disabled="current === images.length - 1" @click="current++">›</button>
@@ -11,12 +12,26 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { ref, watch, onMounted } from 'vue';
+import { usePhotoUrl } from '@/composables/usePhotoUrl';
 
 const props = defineProps<{ images: string[]; names: string[]; index: number }>();
 defineEmits<{ close: [] }>();
 
+const { getPhotoUrl } = usePhotoUrl();
 const current = ref(props.index);
+const resolvedSrc = ref<string | null>(null);
+
+async function resolve(idx: number) {
+  resolvedSrc.value = null;
+  resolvedSrc.value = await getPhotoUrl(props.images[idx]);
+  // Pre-fetch neighbors
+  if (idx > 0) getPhotoUrl(props.images[idx - 1]);
+  if (idx < props.images.length - 1) getPhotoUrl(props.images[idx + 1]);
+}
+
+onMounted(() => resolve(current.value));
+watch(current, resolve);
 watch(() => props.index, (v) => { current.value = v; });
 </script>
 
@@ -45,6 +60,14 @@ watch(() => props.index, (v) => { current.value = v; });
   max-width: 90vw;
   max-height: 85vh;
   object-fit: contain;
+}
+
+.loading-spinner {
+  color: #aaa;
+  font-size: 0.9rem;
+  min-height: 200px;
+  display: flex;
+  align-items: center;
 }
 
 .caption {

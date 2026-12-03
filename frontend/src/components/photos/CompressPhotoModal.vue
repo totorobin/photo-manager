@@ -7,7 +7,7 @@
       </div>
 
       <div class="preview-row">
-        <img :src="url" :alt="name" class="preview-img" />
+        <img v-if="previewSrc" :src="previewSrc" :alt="name" class="preview-img" />
         <div class="size-info">
           <span class="size-label">Taille actuelle</span>
           <span class="size-value">{{ originalSize !== undefined ? formatSize(originalSize) : '—' }}</span>
@@ -49,11 +49,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import ResizeOptions from '@/components/upload/ResizeOptions.vue';
 import { useImageResize } from '@/composables/useImageResize';
+import { usePhotoUrl } from '@/composables/usePhotoUrl';
 import { uploadPhoto, deletePhoto } from '@/api/upload';
 import { formatSize } from '@/utils/resizeUtils';
+import { invoke } from '@tauri-apps/api/core';
 import type { ResizeOptions as ResizeOptionsType } from '@/types';
 
 const props = defineProps<{
@@ -65,6 +67,7 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; done: [newName: string] }>();
 
 const { resize, getOutputFilename } = useImageResize();
+const { getPhotoUrl } = usePhotoUrl();
 
 const options = ref<ResizeOptionsType>({ maxWidth: 2000, maxHeight: 2000, quality: 0.75, format: 'original' });
 const compressing = ref(false);
@@ -73,6 +76,11 @@ const progressLabel = ref('');
 const compressedSize = ref<number | null>(null);
 const errorMsg = ref<string | null>(null);
 const done = ref(false);
+const previewSrc = ref<string | null>(null);
+
+onMounted(async () => {
+  previewSrc.value = await getPhotoUrl(props.url);
+});
 
 async function compress() {
   compressing.value = true;
@@ -82,9 +90,9 @@ async function compress() {
   progressLabel.value = 'Téléchargement…';
 
   try {
-    // 1. Download original image as blob
-    const resp = await fetch(props.url);
-    if (!resp.ok) throw new Error(`Impossible de télécharger l'image (${resp.status})`);
+    // 1. Download original image via Tauri command → data-URL → Blob
+    const dataUrl = await invoke<string>('read_photo', { ftpPath: props.url });
+    const resp = await fetch(dataUrl);
     const blob = await resp.blob();
 
     // 2. Convert to File for the resize worker

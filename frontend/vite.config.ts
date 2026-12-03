@@ -11,10 +11,8 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    proxy: {
-      '/api': 'http://localhost:3001',
-      '/photos': 'http://localhost:3001',
-    },
+    strictPort: true,
+    // No proxy needed — backend logic runs as Tauri Rust commands
   },
   build: {
     outDir: 'dist',

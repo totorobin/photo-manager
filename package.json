@@ -1,13 +1,19 @@
 {
   "name": "photo-manager",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "pnpm run --parallel -r --if-present dev",
-    "build": "pnpm run -r --if-present build",
+    "dev": "pnpm tauri dev",
+    "build": "pnpm tauri build",
+    "build:android": "pnpm tauri android build",
+    "build:android:debug": "pnpm tauri android build --debug",
+    "android:dev": "pnpm tauri android dev",
     "test": "pnpm --filter @photo-manager/tests run test",
     "test:ui": "pnpm --filter @photo-manager/tests run test:ui",
-    "typecheck": "pnpm run -r --if-present typecheck",
+    "typecheck": "pnpm --filter @photo-manager/frontend run typecheck",
     "lint": "eslint . --ext .ts,.vue"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0"
   }
 }

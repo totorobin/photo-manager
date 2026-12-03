@@ -1,14 +1,17 @@
-import { api } from './client';
+import { invoke } from './client';
 import type { InfoMd } from '@/types';
 
 export async function fetchInfo(albumId: string): Promise<InfoMd> {
-  const { data } = await api.get<InfoMd>(`/info/${albumId}`);
-  return data;
+  return invoke<InfoMd>('get_info', { albumId });
 }
 
-export async function saveInfo(
-  albumId: string,
-  info: Omit<InfoMd, 'raw'>
-): Promise<void> {
-  await api.put(`/info/${albumId}`, info);
+export async function saveInfo(albumId: string, info: Omit<InfoMd, 'raw'>): Promise<void> {
+  await invoke('save_info', {
+    albumId,
+    title: info.title,
+    date: info.date,
+    author: info.author,
+    lieu: info.lieu,
+    thumbnail: info.thumbnail,
+  });
 }

@@ -37,9 +37,14 @@ export const useAlbumsStore = defineStore('albums', () => {
     }
   }
 
+  function reset() {
+    albums.value = [];
+    error.value = null;
+  }
+
   function getAlbum(id: string): Album | undefined {
     return albumMap.value.get(id);
   }
 
-  return { albums, loading, error, rootAlbums, albumMap, childAlbums, refresh, getAlbum };
+  return { albums, loading, error, rootAlbums, albumMap, childAlbums, refresh, reset, getAlbum };
 });

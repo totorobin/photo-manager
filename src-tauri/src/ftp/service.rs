@@ -48,51 +48,42 @@ fn is_image(name: &str) -> bool {
 
 // ─── Info parsing ─────────────────────────────────────────────────────────────
 
+/// Extracts the value of a `- **Key** : value` line.
+/// Tolerates `*`/`+` bullets or none, `**Key :**`, and missing bold. Only spaces/tabs
+/// are skipped, so an empty value never spills over onto the next line.
+fn info_field(src: &str, keys: &str) -> String {
+    let pattern = format!(
+        r"(?mi)^[ \t]*(?:[-*+][ \t]*)?(?:\*\*)?(?:{keys})[ \t]*(?:\*\*)?[ \t]*:[ \t]*(?:\*\*)?[ \t]*([^\n]*)$"
+    );
+    Regex::new(&pattern)
+        .ok()
+        .and_then(|re| re.captures(src))
+        .and_then(|c| c.get(1))
+        .map(|m| m.as_str().trim().to_string())
+        .unwrap_or_default()
+}
+
 fn parse_info_md(raw: &str, fallback_title: &str) -> InfoMd {
-    // Normalize line endings
-    let src = raw.replace("\r\n", "\n").replace('\r', "\n");
+    // Strip UTF-8 BOM and normalize line endings
+    let src = raw
+        .trim_start_matches('\u{feff}')
+        .replace("\r\n", "\n")
+        .replace('\r', "\n");
 
-    let title = Regex::new(r"(?m)^#\s+(.+)$")
+    let title = Regex::new(r"(?m)^[ \t]*#[ \t]+([^\n]+)$")
         .ok()
         .and_then(|re| re.captures(&src))
         .and_then(|c| c.get(1))
         .map(|m| m.as_str().trim().to_string())
+        .filter(|t| !t.is_empty())
         .unwrap_or_else(|| fallback_title.to_string());
-
-    let date = Regex::new(r"(?mi)^-\s*\*\*Date\*\*\s*:\s*([^\n]+)$")
-        .ok()
-        .and_then(|re| re.captures(&src))
-        .and_then(|c| c.get(1))
-        .map(|m| m.as_str().trim().to_string())
-        .unwrap_or_default();
-
-    let author = Regex::new(r"(?mi)^-\s*\*\*Auteur\*\*\s*:\s*([^\n]+)$")
-        .ok()
-        .and_then(|re| re.captures(&src))
-        .and_then(|c| c.get(1))
-        .map(|m| m.as_str().trim().to_string())
-        .unwrap_or_default();
-
-    let lieu = Regex::new(r"(?mi)^-\s*\*\*Lieu\*\*\s*:\s*([^\n]+)$")
-        .ok()
-        .and_then(|re| re.captures(&src))
-        .and_then(|c| c.get(1))
-        .map(|m| m.as_str().trim().to_string())
-        .unwrap_or_default();
-
-    let thumbnail = Regex::new(r"(?mi)^-\s*\*\*thumbnail\*\*\s*:\s*([^\n]*)$")
-        .ok()
-        .and_then(|re| re.captures(&src))
-        .and_then(|c| c.get(1))
-        .map(|m| m.as_str().trim().to_string())
-        .unwrap_or_default();
 
     InfoMd {
         title,
-        date,
-        author,
-        lieu,
-        thumbnail,
+        date: info_field(&src, "Date"),
+        author: info_field(&src, "Auteur|Author"),
+        lieu: info_field(&src, "Lieu"),
+        thumbnail: info_field(&src, "thumbnail"),
         raw: raw.to_string(),
     }
 }
@@ -122,8 +113,15 @@ async fn download_to_bytes(ftp: &mut AsyncFtpStream, path: &str) -> Result<Vec<u
 }
 
 async fn list_safe(ftp: &mut AsyncFtpStream, path: &str) -> Vec<suppaftp::list::File> {
-    ftp.list(Some(path)).await
-        .unwrap_or_default()
+    list_entries(ftp, path).await.unwrap_or_default()
+}
+
+async fn list_entries(ftp: &mut AsyncFtpStream, path: &str) -> Result<Vec<suppaftp::list::File>, String> {
+    let lines = ftp
+        .list(Some(path))
+        .await
+        .map_err(|e| format!("FTP list '{}' failed: {e}", path))?;
+    Ok(lines
         .into_iter()
         .filter_map(|line| {
             suppaftp::list::File::from_posix_line(&line)
@@ -135,13 +133,51 @@ async fn list_safe(ftp: &mut AsyncFtpStream, path: &str) -> Vec<suppaftp::list::
             let n = f.name();
             !n.is_empty() && n != "." && n != ".."
         })
-        .collect()
+        .collect())
 }
 
 /// Safety net against symlink loops or pathological trees.
 const MAX_ALBUM_DEPTH: usize = 16;
 
 // ─── Recursive album scan ─────────────────────────────────────────────────────
+
+/// Picks the album cover, same rules as the website (photos/api.php):
+/// 1. `thumbnail` from _info.md: a photo of the album (`photo.jpg`) or of a
+///    sub-album, as a path relative to the album (`sub/dir/photo.jpg`);
+/// 2. otherwise the album's first photo;
+/// 3. otherwise the first photo of the first sub-album (by name, depth-first) that has one.
+/// Returns (thumbnail, thumbnail_thumb) as FTP-relative paths.
+fn resolve_thumbnail(
+    album_id: &str,
+    configured: &str,
+    images: &[String],
+    image_names: &[String],
+    thumbs: &[Option<String>],
+    descendants: &[Album],
+) -> (Option<String>, Option<String>) {
+    let configured = configured.trim().trim_start_matches("./");
+    if !configured.is_empty() {
+        if let Some(i) = image_names.iter().position(|n| n == configured) {
+            return (Some(images[i].clone()), thumbs[i].clone());
+        }
+        if let Some((dir, file)) = configured.rsplit_once('/') {
+            let target = format!("{}/{}", album_id, dir.trim_matches('/'));
+            if let Some(sub) = descendants.iter().find(|a| a.id == target) {
+                if let Some(j) = sub.image_names.iter().position(|n| n == file) {
+                    return (Some(sub.images[j].clone()), sub.thumbs[j].clone());
+                }
+            }
+        }
+    }
+    if let Some(first) = images.first() {
+        return (Some(first.clone()), thumbs[0].clone());
+    }
+    descendants
+        .iter()
+        .find(|a| !a.images.is_empty())
+        .map(|a| (Some(a.images[0].clone()), a.thumbs[0].clone()))
+        .unwrap_or((None, None))
+}
 
 pub async fn scan_albums_recursive(
     ftp: &mut AsyncFtpStream,
@@ -154,10 +190,12 @@ pub async fn scan_albums_recursive(
         return Ok(Vec::new());
     }
     let entries = list_safe(ftp, dir_path).await;
-    let dirs: Vec<_> = entries
+    // Sorted by name, like PHP's scandir() on the website
+    let mut dirs: Vec<_> = entries
         .iter()
         .filter(|e| e.is_directory() && e.name() != "thumbs")
         .collect();
+    dirs.sort_by(|a, b| a.name().cmp(b.name()));
 
     let mut albums = Vec::new();
 
@@ -174,32 +212,40 @@ pub async fn scan_albums_recursive(
             format!("{}/{}", dir_path, name)
         };
 
-        // Read _info.md
-        let info_raw = {
-            let primary = download_to_bytes(ftp, &format!("{}/_info.md", album_path)).await;
-            match primary {
-                Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
-                Err(_) => {
-                    match download_to_bytes(ftp, &format!("{}/info.md", album_path)).await {
-                        Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
-                        Err(_) => {
-                            // Create default _info.md
-                            let default_content = format!(
-                                "# {name}\n\n- **Date** : \n- **Auteur** : \n- **Lieu** : \n- **thumbnail** : \n\n"
-                            );
-                            let mut reader = default_content.as_bytes();
-                            let _ = ftp.put_file(&format!("{}/_info.md", album_path), &mut reader).await;
-                            default_content
-                        }
-                    }
-                }
-            }
+        // List files first: tells whether an info file really exists
+        let album_listing = list_entries(ftp, &album_path).await;
+        let has_file = |n: &str| {
+            album_listing
+                .as_ref()
+                .map(|files| files.iter().any(|f| !f.is_directory() && f.name() == n))
+                .unwrap_or(false)
         };
+        let (has_info, has_legacy_info) = (has_file("_info.md"), has_file("info.md"));
+        let listing_ok = album_listing.is_ok();
+        let mut album_files = album_listing.unwrap_or_default();
+        album_files.sort_by(|a, b| a.name().cmp(b.name()));
+
+        // Read _info.md (fallback: info.md)
+        let default_content =
+            format!("# {name}\n\n- **Date** : \n- **Auteur** : \n- **Lieu** : \n- **thumbnail** : \n\n");
+        let mut info_raw = None;
+        for candidate in ["_info.md", "info.md"] {
+            if let Ok(bytes) = download_to_bytes(ftp, &format!("{}/{}", album_path, candidate)).await {
+                info_raw = Some(String::from_utf8_lossy(&bytes).into_owned());
+                break;
+            }
+        }
+        let info_raw = info_raw.unwrap_or_else(|| {
+            default_content.clone()
+        });
+        // Only create a default _info.md when the listing proves there is none:
+        // a transient read error must never overwrite the user's file.
+        if listing_ok && !has_info && !has_legacy_info {
+            let mut reader = default_content.as_bytes();
+            let _ = ftp.put_file(&format!("{}/_info.md", album_path), &mut reader).await;
+        }
 
         let parsed = parse_info_md(&info_raw, name);
-
-        // List files
-        let album_files = list_safe(ftp, &album_path).await;
         let thumb_files = list_safe(ftp, &format!("{}/thumbs", album_path)).await;
         let thumb_names: std::collections::HashSet<_> = thumb_files.iter().map(|f| f.name().to_string()).collect();
         let has_thumbs = !thumb_files.is_empty();
@@ -223,19 +269,11 @@ pub async fn scan_albums_recursive(
             }
         }
 
-        // Determine thumbnail (FTP-relative path)
-        let thumbnail: Option<String> = if !parsed.thumbnail.is_empty() {
-            image_names.iter().position(|n| n == &parsed.thumbnail)
-                .map(|idx| images[idx].clone())
-                .or_else(|| images.first().cloned())
-        } else {
-            images.first().cloned()
-        };
+        // Sub-albums are scanned first: the thumbnail may come from one of them
+        let sub = Box::pin(scan_albums_recursive(ftp, &album_path, base_path, &album_id, depth + 1)).await?;
 
-        let thumbnail_thumb: Option<String> = thumbnail.as_ref().and_then(|t| {
-            images.iter().position(|img| img == t)
-                .and_then(|idx| thumbs[idx].clone())
-        });
+        let (thumbnail, thumbnail_thumb) =
+            resolve_thumbnail(&album_id, &parsed.thumbnail, &images, &image_names, &thumbs, &sub);
 
         albums.push(Album {
             id: album_id.clone(),
@@ -252,9 +290,6 @@ pub async fn scan_albums_recursive(
             author: if parsed.author.is_empty() { None } else { Some(parsed.author) },
             lieu: if parsed.lieu.is_empty() { None } else { Some(parsed.lieu) },
         });
-
-        // Recurse
-        let sub = Box::pin(scan_albums_recursive(ftp, &album_path, base_path, &album_id, depth + 1)).await?;
         albums.extend(sub);
     }
 
@@ -427,4 +462,96 @@ pub async fn test_connection(creds: &FtpCredentials) -> Result<(), String> {
         })
     })
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_standard_format() {
+        let raw = "# Mon album\r\n\r\n- **Date** : 20 Juin 2020\r\n- **Auteur** : Bob\r\n- **Lieu** : Paris\r\n- **thumbnail** : a.jpg\r\n";
+        let i = parse_info_md(raw, "x");
+        assert_eq!(i.title, "Mon album");
+        assert_eq!(i.date, "20 Juin 2020");
+        assert_eq!(i.author, "Bob");
+        assert_eq!(i.lieu, "Paris");
+        assert_eq!(i.thumbnail, "a.jpg");
+    }
+
+    #[test]
+    fn empty_value_does_not_spill_to_next_line() {
+        let raw = "# T\n\n- **Date** : \n- **Auteur** : Bob\n- **Lieu** :\n- **thumbnail** : \n";
+        let i = parse_info_md(raw, "x");
+        assert_eq!(i.date, "");
+        assert_eq!(i.author, "Bob");
+        assert_eq!(i.lieu, "");
+        assert_eq!(i.thumbnail, "");
+    }
+
+    #[test]
+    fn tolerates_variants() {
+        let raw = "\u{feff}# T\n* **Date :** 2021\n**Auteur**: Alice\n- Lieu : Lyon\n";
+        let i = parse_info_md(raw, "x");
+        assert_eq!(i.title, "T");
+        assert_eq!(i.date, "2021");
+        assert_eq!(i.author, "Alice");
+        assert_eq!(i.lieu, "Lyon");
+    }
+
+    #[test]
+    fn roundtrip_serialize() {
+        let i = parse_info_md(&serialize_info_md("T", "d", "a", "l", "t.jpg"), "x");
+        assert_eq!((i.title, i.date, i.author, i.lieu, i.thumbnail),
+                   ("T".into(), "d".into(), "a".into(), "l".into(), "t.jpg".into()));
+    }
+
+    fn album(id: &str, names: &[&str], with_thumbs: bool) -> Album {
+        Album {
+            id: id.into(),
+            title: id.into(),
+            info: String::new(),
+            thumbnail: None,
+            thumbnail_thumb: None,
+            images: names.iter().map(|n| format!("{id}/{n}")).collect(),
+            image_names: names.iter().map(|n| n.to_string()).collect(),
+            image_sizes: vec![0; names.len()],
+            thumbs: names
+                .iter()
+                .map(|n| with_thumbs.then(|| format!("{id}/thumbs/{n}")))
+                .collect(),
+            has_thumbs: with_thumbs,
+            date: None,
+            author: None,
+            lieu: None,
+        }
+    }
+
+    fn resolve(a: &Album, configured: &str, subs: &[Album]) -> (Option<String>, Option<String>) {
+        resolve_thumbnail(&a.id, configured, &a.images, &a.image_names, &a.thumbs, subs)
+    }
+
+    #[test]
+    fn thumbnail_rules() {
+        let a = album("A", &["1.jpg", "2.jpg"], false);
+        let empty = album("E", &[], false);
+        let subs = vec![album("E/s1", &[], false), album("E/s1/deep", &["d.jpg"], true), album("E/s2", &["x.jpg"], true)];
+
+        // configured photo of the album
+        assert_eq!(resolve(&a, "2.jpg", &[]).0.as_deref(), Some("A/2.jpg"));
+        // unknown → first photo
+        assert_eq!(resolve(&a, "nope.jpg", &[]).0.as_deref(), Some("A/1.jpg"));
+        // empty album → first photo of first sub-album having one (depth-first)
+        assert_eq!(resolve(&empty, "", &subs), (Some("E/s1/deep/d.jpg".into()), Some("E/s1/deep/thumbs/d.jpg".into())));
+        // configured relative path into a sub-album
+        assert_eq!(resolve(&empty, "s2/x.jpg", &subs).0.as_deref(), Some("E/s2/x.jpg"));
+        assert_eq!(resolve(&empty, "s1/deep/d.jpg", &subs).0.as_deref(), Some("E/s1/deep/d.jpg"));
+        // nothing at all
+        assert_eq!(resolve(&empty, "", &[]), (None, None));
+    }
+
+    #[test]
+    fn falls_back_to_folder_name() {
+        assert_eq!(parse_info_md("- **Date** : 2020\n", "dossier").title, "dossier");
+    }
 }

@@ -1,4 +1,7 @@
+use std::sync::LazyLock;
+
 use suppaftp::AsyncFtpStream;
+use tokio::sync::{Mutex, Semaphore};
 
 use crate::state::FtpCredentials;
 
@@ -42,12 +45,84 @@ pub async fn open_ftp(creds: &FtpCredentials) -> Result<AsyncFtpStream, String> 
     Ok(ftp)
 }
 
+// ─── Connection pool ──────────────────────────────────────────────────────────
+//
+// Shared hosts (e.g. OVH) cap simultaneous FTP connections per IP. Opening one
+// connection per command (each thumbnail + the album info at the same time)
+// gets requests rejected, so connections are limited and reused.
+
+/// Maximum number of simultaneous FTP connections.
+const MAX_CONNECTIONS: usize = 3;
+
+struct Pool {
+    /// Credentials the idle connections belong to.
+    creds: Option<FtpCredentials>,
+    idle: Vec<AsyncFtpStream>,
+}
+
+static POOL: LazyLock<Mutex<Pool>> = LazyLock::new(|| Mutex::new(Pool { creds: None, idle: Vec::new() }));
+static PERMITS: LazyLock<Semaphore> = LazyLock::new(|| Semaphore::new(MAX_CONNECTIONS));
+
+/// Drops every idle connection (on connect / disconnect / server switch).
+pub async fn reset_pool() {
+    let idle = {
+        let mut pool = POOL.lock().await;
+        pool.creds = None;
+        std::mem::take(&mut pool.idle)
+    };
+    for mut ftp in idle {
+        let _ = ftp.quit().await;
+    }
+}
+
+/// Returns a live idle connection for these credentials, if any.
+async fn take_idle(creds: &FtpCredentials) -> Option<AsyncFtpStream> {
+    loop {
+        let candidate = {
+            let mut pool = POOL.lock().await;
+            if pool.creds.as_ref() != Some(creds) {
+                pool.creds = Some(creds.clone());
+                pool.idle.clear();
+            }
+            pool.idle.pop()
+        }?;
+        // The server may have closed it after an idle timeout
+        let mut ftp = candidate;
+        if ftp.noop().await.is_ok() {
+            return Some(ftp);
+        }
+    }
+}
+
+async fn put_back(creds: &FtpCredentials, mut ftp: AsyncFtpStream) {
+    let mut pool = POOL.lock().await;
+    if pool.creds.as_ref() == Some(creds) && pool.idle.len() < MAX_CONNECTIONS {
+        pool.idle.push(ftp);
+    } else {
+        drop(pool);
+        let _ = ftp.quit().await;
+    }
+}
+
 pub async fn with_ftp<F, T>(creds: &FtpCredentials, f: F) -> Result<T, String>
 where
     F: for<'a> FnOnce(&'a mut AsyncFtpStream) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<T, String>> + Send + 'a>>,
 {
-    let mut client = open_ftp(creds).await?;
+    let _permit = PERMITS
+        .acquire()
+        .await
+        .map_err(|e| format!("FTP pool closed: {e}"))?;
+
+    let mut client = match take_idle(creds).await {
+        Some(c) => c,
+        None => open_ftp(creds).await?,
+    };
     let result = f(&mut client).await;
-    let _ = client.quit().await;
+    if result.is_ok() {
+        put_back(creds, client).await;
+    } else {
+        // The connection may be in an unknown state (e.g. aborted transfer): don't reuse it
+        let _ = client.quit().await;
+    }
     result
 }

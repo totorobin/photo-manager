@@ -49,6 +49,7 @@
 </template>
 
 <script setup lang="ts">
+import { errorMessage } from '@/utils/errors';
 import { ref, onMounted } from 'vue';
 import ResizeOptions from '@/components/upload/ResizeOptions.vue';
 import { useImageResize } from '@/composables/useImageResize';
@@ -123,7 +124,7 @@ async function compress() {
     done.value = true;
     emit('done', newName);
   } catch (err: any) {
-    errorMsg.value = err.message || 'Erreur inconnue';
+    errorMsg.value = errorMessage(err, 'Erreur inconnue');
   } finally {
     compressing.value = false;
   }

@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm install:*)",
+      "Bash(npm install:*)",
+      "Bash(cmd.exe /c \"pnpm install 2>&1\")",
+      "Read(//usr/local/bin/**)",
+      "Read(//c/Users/totor/.npm-global/bin/**)",
+      "Bash(find /usr -name pnpm)",
+      "Read(//c/Users/totor/AppData/Roaming/npm/**)",
+      "Read(//c/Users/totor/AppData/Local/pnpm//**)",
+      "Bash(/c/Users/totor/AppData/Roaming/npm/pnpm install:*)",
+      "Bash(node /c/Users/totor/AppData/Roaming/npm/node_modules/pnpm/bin/pnpm.cjs install)",
+      "Bash(node /c/Users/totor/AppData/Roaming/npm/node_modules/pnpm/bin/pnpm.cjs install --frozen-lockfile=false)",
+      "Bash(node /c/Users/totor/AppData/Roaming/npm/node_modules/pnpm/bin/pnpm.cjs --filter @photo-manager/frontend install --no-frozen-lockfile)",
+      "Bash(node /c/Users/totor/AppData/Roaming/npm/node_modules/pnpm/bin/pnpm.cjs install --no-frozen-lockfile)",
+      "Bash(wsl pnpm:*)",
+      "Bash(pnpm --version)",
+      "Read(//usr/**)",
+      "Read(//c/Windows/System32/**)",
+      "Bash(/c/Windows/System32/wsl.exe -- which pnpm)",
+      "Bash(/c/Windows/System32/wsl.exe -- pnpm --version)",
+      "Bash(/c/Windows/System32/wsl.exe -- bash -c \"which node && node --version && which pnpm || npm list -g pnpm 2>/dev/null | head -3\")",
+      "Bash(/c/Windows/System32/wsl.exe -d Ubuntu -- bash -ic \"which pnpm && pnpm --version\")",
+      "Bash(/c/Windows/System32/wsl.exe -d Ubuntu -- bash -ic \"cd /mnt/c/Users/totor/WebstormProjects/photo-manager && pnpm --filter @photo-manager/frontend run test 2>&1\")",
+      "Bash(/c/Windows/System32/wsl.exe -d Ubuntu -- bash -ic \"cd /mnt/c/Users/totor/WebstormProjects/photo-manager && pnpm install --no-frozen-lockfile 2>&1\")",
+      "Bash(/c/Windows/System32/wsl.exe -d Ubuntu -- bash -ic \"cd /mnt/c/Users/totor/WebstormProjects/photo-manager && echo 'y' | pnpm install --no-frozen-lockfile 2>&1\")",
+      "Bash(/c/Windows/System32/wsl.exe -d Ubuntu -- bash -ic \"cd /mnt/c/Users/totor/WebstormProjects/photo-manager && echo 'y' | pnpm approve-builds 2>&1\")"
+    ]
+  }
+}

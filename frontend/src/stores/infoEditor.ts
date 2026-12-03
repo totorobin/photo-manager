@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { fetchInfo, saveInfo } from '@/api/info';
 import type { InfoMd } from '@/types';
+import { errorMessage } from '@/utils/errors';
 
 const EMPTY: Omit<InfoMd, 'raw'> = { title: '', date: '', author: '', lieu: '', thumbnail: '' };
 
@@ -27,7 +28,7 @@ export const useInfoEditorStore = defineStore('infoEditor', () => {
       fields.value = { ...rest };
       original.value = { ...rest };
     } catch (err: any) {
-      error.value = err.response?.data?.error || err.message;
+      error.value = errorMessage(err);
     } finally {
       loading.value = false;
     }
@@ -41,7 +42,7 @@ export const useInfoEditorStore = defineStore('infoEditor', () => {
       await saveInfo(albumId.value, fields.value);
       original.value = { ...fields.value };
     } catch (err: any) {
-      error.value = err.response?.data?.error || err.message;
+      error.value = errorMessage(err);
       throw err;
     } finally {
       saving.value = false;

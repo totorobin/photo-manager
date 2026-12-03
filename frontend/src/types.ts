@@ -31,6 +31,14 @@ export interface FtpConfig {
   root: string;
 }
 
+export interface SavedServer {
+  id: string;
+  /** Optional display name; falls back to user@host. */
+  name: string;
+  config: FtpConfig;
+  lastUsed?: number;
+}
+
 export type ImageFormat = 'original' | 'jpg' | 'webp';
 
 export interface ResizeOptions {

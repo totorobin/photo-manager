@@ -1,7 +1,7 @@
 <template>
   <RouterLink class="album-card" :to="`/album/${album.id}`" :data-testid="`album-card-${album.id}`">
     <div class="album-thumb">
-      <img v-if="album.thumbnailThumb || album.thumbnail" :src="album.thumbnailThumb || album.thumbnail || ''" :alt="album.title" loading="lazy" />
+      <img v-if="resolvedThumb" :src="resolvedThumb" :alt="album.title" />
       <div v-else class="no-thumb">📷</div>
     </div>
     <div class="album-info">
@@ -13,9 +13,21 @@
 </template>
 
 <script setup lang="ts">
+import { ref, onMounted, watch } from 'vue';
+import { usePhotoUrl } from '@/composables/usePhotoUrl';
 import type { Album } from '@/types';
 
-defineProps<{ album: Album }>();
+const props = defineProps<{ album: Album }>();
+const { getPhotoUrl } = usePhotoUrl();
+const resolvedThumb = ref<string | null>(null);
+
+async function resolve() {
+  const src = props.album.thumbnailThumb ?? props.album.thumbnail ?? null;
+  resolvedThumb.value = await getPhotoUrl(src);
+}
+
+onMounted(resolve);
+watch(() => props.album.thumbnail, resolve);
 </script>
 
 <style scoped>

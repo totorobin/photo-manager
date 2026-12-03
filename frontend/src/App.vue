@@ -12,10 +12,8 @@
 import AppHeader from '@/components/layout/AppHeader.vue';
 import UploadQueuePanel from '@/components/upload/UploadQueuePanel.vue';
 import { useUploadQueueStore } from '@/stores/uploadQueue';
-import { useServiceWorker } from '@/composables/useServiceWorker';
 
 const queue = useUploadQueueStore();
-useServiceWorker();
 </script>
 
 <style>

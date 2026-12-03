@@ -1,4 +1,5 @@
-import { api } from './client';
+import { invoke } from './client';
+import { listen } from '@tauri-apps/api/event';
 
 export async function uploadPhoto(
   albumId: string,
@@ -6,18 +7,24 @@ export async function uploadPhoto(
   filename: string,
   onProgress?: (pct: number) => void
 ): Promise<string> {
-  const form = new FormData();
-  form.append('file', blob, filename);
-  form.append('filename', filename);
-  const { data } = await api.post<{ path: string }>(`/upload/${albumId}`, form, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-    onUploadProgress(e) {
-      if (e.total) onProgress?.(Math.round((e.loaded / e.total) * 100));
-    },
-  });
-  return data.path;
+  const buffer = await blob.arrayBuffer();
+  const data = Array.from(new Uint8Array(buffer));
+
+  let unlisten: (() => void) | null = null;
+  if (onProgress) {
+    unlisten = await listen<{ pct: number }>('upload_progress', (e) => {
+      onProgress(e.payload.pct);
+    });
+  }
+
+  try {
+    const ftpPath = await invoke<string>('upload_photo', { albumId, filename, data });
+    return ftpPath;
+  } finally {
+    unlisten?.();
+  }
 }
 
 export async function deletePhoto(albumId: string, filename: string): Promise<void> {
-  await api.delete(`/albums/${albumId}/photos/${encodeURIComponent(filename)}`);
+  await invoke('delete_photo', { albumId, filename });
 }

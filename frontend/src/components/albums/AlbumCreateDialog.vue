@@ -31,6 +31,7 @@
 </template>
 
 <script setup lang="ts">
+import { errorMessage } from '@/utils/errors';
 import { reactive, ref } from 'vue';
 import { createAlbum } from '@/api/albums';
 import { useAlbumsStore } from '@/stores/albums';
@@ -53,7 +54,7 @@ async function handleSubmit() {
     });
     emit('created', albumId);
   } catch (err: any) {
-    error.value = err.response?.data?.error || err.message;
+    error.value = errorMessage(err);
   } finally {
     loading.value = false;
   }

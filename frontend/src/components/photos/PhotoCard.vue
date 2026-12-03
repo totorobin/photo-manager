@@ -1,6 +1,9 @@
 <template>
   <div class="photo-card" :data-testid="`photo-card-${name}`">
-    <img :src="thumb || url" :alt="name" loading="lazy" @click="$emit('click')" />
+    <img v-if="resolvedSrc" :src="resolvedSrc" :alt="name" @click="$emit('click')" />
+    <div v-else class="photo-placeholder" @click="$emit('click')">
+      <span class="placeholder-icon">🖼</span>
+    </div>
     <div class="photo-overlay">
       <div class="photo-meta">
         <span class="photo-name">{{ name }}</span>
@@ -15,9 +18,22 @@
 </template>
 
 <script setup lang="ts">
+import { ref, onMounted, watch } from 'vue';
+import { usePhotoUrl } from '@/composables/usePhotoUrl';
 import { formatSize } from '@/utils/resizeUtils';
-defineProps<{ url: string; thumb: string | null; name: string; size?: number }>();
+
+const props = defineProps<{ url: string; thumb: string | null; name: string; size?: number }>();
 defineEmits<{ click: []; delete: []; compress: [] }>();
+
+const { getPhotoUrl } = usePhotoUrl();
+const resolvedSrc = ref<string | null>(null);
+
+async function resolve() {
+  resolvedSrc.value = await getPhotoUrl(props.thumb ?? props.url);
+}
+
+onMounted(resolve);
+watch(() => props.url, resolve);
 </script>
 
 <style scoped>
@@ -39,6 +55,20 @@ defineEmits<{ click: []; delete: []; compress: [] }>();
 
 .photo-card:hover img {
   opacity: 0.75;
+}
+
+.photo-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1a1a1a;
+}
+
+.placeholder-icon {
+  font-size: 2rem;
+  opacity: 0.3;
 }
 
 .photo-overlay {

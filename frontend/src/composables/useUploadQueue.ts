@@ -3,6 +3,7 @@ import { useUploadQueueStore } from '@/stores/uploadQueue';
 import { useImageResize } from './useImageResize';
 import { uploadPhoto } from '@/api/upload';
 import { useAlbumsStore } from '@/stores/albums';
+import { errorMessage } from '@/utils/errors';
 
 export function useUploadQueue() {
   const queue = useUploadQueueStore();
@@ -39,7 +40,7 @@ export function useUploadQueue() {
       await albumsStore.refresh();
     } catch (err: any) {
       console.error('[UploadQueue] Error on task', task.id, ':', err);
-      queue.updateTask(task.id, { status: 'error', error: err.message });
+      queue.updateTask(task.id, { status: 'error', error: errorMessage(err) });
     } finally {
       processing = false;
       // Process next pending task

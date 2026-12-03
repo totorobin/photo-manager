@@ -2,30 +2,90 @@
   <header class="header">
     <RouterLink class="header-brand" to="/">Photo Manager</RouterLink>
     <nav class="header-nav">
-      <RouterLink to="/">Albums</RouterLink>
+      <RouterLink v-if="conn.isConnected" to="/">Albums</RouterLink>
     </nav>
-    <div class="header-status">
-      <span class="status-badge" :class="conn.isConnected ? 'connected' : 'disconnected'">
-        {{ conn.isConnected ? `Connected — ${conn.config.host}` : 'Disconnected' }}
-      </span>
-      <button v-if="conn.isConnected" class="btn-link" @click="handleDisconnect">
-        Change server
+    <div ref="menuRoot" class="header-status">
+      <button
+        class="status-badge"
+        :class="conn.isConnected ? 'connected' : 'disconnected'"
+        @click="open = !open"
+        data-testid="server-menu"
+      >
+        <template v-if="conn.loading">Connecting…</template>
+        <template v-else-if="conn.isConnected">Connected — {{ currentLabel }}</template>
+        <template v-else>Disconnected</template>
+        <span class="caret">▾</span>
       </button>
+
+      <div v-if="open" class="menu" data-testid="server-menu-list">
+        <div v-if="conn.servers.length" class="menu-section">Switch server</div>
+        <button
+          v-for="s in conn.servers"
+          :key="s.id"
+          class="menu-item"
+          :class="{ current: s.id === conn.activeServerId && conn.isConnected }"
+          :disabled="conn.loading"
+          @click="switchTo(s.id)"
+        >
+          <span class="dot" />
+          <span class="menu-label">{{ serverLabel(s) }}</span>
+        </button>
+        <div class="menu-sep" />
+        <button class="menu-item" @click="goManage">Manage servers…</button>
+        <button v-if="conn.isConnected" class="menu-item danger" @click="handleDisconnect" data-testid="disconnect">
+          Disconnect
+        </button>
+      </div>
     </div>
   </header>
 </template>
 
 <script setup lang="ts">
-import { useConnectionStore } from '@/stores/connection';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { useConnectionStore, serverLabel } from '@/stores/connection';
+import { useAlbumsStore } from '@/stores/albums';
 
 const conn = useConnectionStore();
+const albums = useAlbumsStore();
 const router = useRouter();
 
-function handleDisconnect() {
-  conn.disconnect();
+const open = ref(false);
+const menuRoot = ref<HTMLElement | null>(null);
+
+const currentLabel = computed(() =>
+  conn.activeServer ? serverLabel(conn.activeServer) : conn.config.host
+);
+
+async function switchTo(id: string) {
+  open.value = false;
+  if (id === conn.activeServerId && conn.isConnected) return;
+  if (await conn.connectTo(id)) {
+    await albums.refresh();
+    router.push('/');
+  } else {
+    // Show the error on the servers page
+    router.push('/connect');
+  }
+}
+
+function goManage() {
+  open.value = false;
   router.push('/connect');
 }
+
+async function handleDisconnect() {
+  open.value = false;
+  await conn.disconnect();
+  router.push('/connect');
+}
+
+function onDocClick(e: MouseEvent) {
+  if (menuRoot.value && !menuRoot.value.contains(e.target as Node)) open.value = false;
+}
+
+onMounted(() => document.addEventListener('click', onDocClick));
+onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
 </script>
 
 <style scoped>
@@ -51,16 +111,22 @@ function handleDisconnect() {
 }
 
 .header-status {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
+  position: relative;
   font-size: 0.85rem;
 }
 
 .status-badge {
-  padding: 0.2rem 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.7rem;
+  border: none;
   border-radius: 999px;
   font-size: 0.8rem;
+  max-width: 320px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .status-badge.connected {
@@ -73,15 +139,81 @@ function handleDisconnect() {
   color: #fecaca;
 }
 
-.btn-link {
-  background: none;
-  border: none;
-  color: #60a5fa;
-  font-size: 0.85rem;
-  padding: 0;
+.caret {
+  font-size: 0.7rem;
+  opacity: 0.8;
 }
 
-.btn-link:hover {
-  text-decoration: underline;
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  min-width: 240px;
+  background: #1f1f1f;
+  border: 1px solid #333;
+  border-radius: 0.5rem;
+  padding: 0.35rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-section {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #777;
+  padding: 0.35rem 0.6rem;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: none;
+  border: none;
+  color: #ddd;
+  text-align: left;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.35rem;
+  font-size: 0.85rem;
+}
+
+.menu-item:hover:not(:disabled) {
+  background: #2a2a2a;
+}
+
+.menu-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.menu-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #444;
+  flex-shrink: 0;
+}
+
+.menu-item.current .dot {
+  background: #22c55e;
+}
+
+.menu-item.danger {
+  color: #fca5a5;
+}
+
+.menu-sep {
+  height: 1px;
+  background: #333;
+  margin: 0.3rem 0;
 }
 </style>

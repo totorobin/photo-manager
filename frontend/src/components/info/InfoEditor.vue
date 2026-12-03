@@ -39,9 +39,9 @@
     </form>
 
     <ThumbnailPicker
-      v-if="showPicker"
-      :image-names="imageNames"
-      :image-urls="imageUrls"
+      v-if="showPicker && album"
+      :album="album"
+      :descendants="descendants"
       :selected="store.fields.thumbnail"
       @select="onSelectThumb"
       @close="showPicker = false"
@@ -62,8 +62,7 @@ const showPicker = ref(false);
 const savedMsg = ref<string | null>(null);
 
 const album = computed(() => albumsStore.getAlbum(props.albumId));
-const imageNames = computed(() => album.value?.imageNames || []);
-const imageUrls = computed(() => album.value?.images || []);
+const descendants = computed(() => albumsStore.descendantAlbums(props.albumId));
 
 onMounted(() => store.load(props.albumId));
 watch(() => props.albumId, (id) => store.load(id));

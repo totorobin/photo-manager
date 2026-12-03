@@ -1,9 +1,8 @@
-import { api } from './client';
+import { invoke } from './client';
 import type { Album } from '@/types';
 
 export async function fetchAlbums(): Promise<Album[]> {
-  const { data } = await api.get<Album[]>('/albums');
-  return data;
+  return invoke<Album[]>('list_albums');
 }
 
 export async function createAlbum(payload: {
@@ -11,6 +10,10 @@ export async function createAlbum(payload: {
   name: string;
   title: string;
 }): Promise<{ albumId: string }> {
-  const { data } = await api.post('/albums', payload);
-  return data;
+  const albumId = await invoke<string>('create_album', {
+    parentId: payload.parentId ?? null,
+    name: payload.name,
+    title: payload.title,
+  });
+  return { albumId };
 }

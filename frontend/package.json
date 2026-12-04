@@ -16,6 +16,7 @@
     "test:android": "wdio run ./wdio.android.conf.mjs"
   },
   "dependencies": {
+    "@jsquash/webp": "^1.5.0",
     "@tauri-apps/api": "^2.0",
     "@tauri-apps/plugin-shell": "^2.0",
     "comlink": "^4.4.1",

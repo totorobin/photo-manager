@@ -1,8 +1,15 @@
 import * as Comlink from 'comlink';
+import encode, { init as initWebpEncoder } from '@jsquash/webp/encode.js';
+import wasmUrl from '@jsquash/webp/codec/enc/webp_enc.wasm?url';
+import simdWasmUrl from '@jsquash/webp/codec/enc/webp_enc_simd.wasm?url';
 import { computeDimensions, downscaleSteps, type Dimensions } from '../utils/resizeUtils';
 import { sharpen } from '../utils/sharpen';
 import { exifForResizedImage, extractExif, injectExifIntoWebp } from '../utils/exif';
 import type { ResizeOptions } from '../types';
+
+// The encoder's glue code looks for its .wasm next to itself, which the dev server does not
+// serve: the files are given by their Vite URLs instead. encode() then uses this instance.
+initWebpEncoder({ locateFile: (file: string) => (file.includes('simd') ? simdWasmUrl : wasmUrl) });
 
 /** Strength of the sharpening applied to the final size (0 = none). */
 const SHARPEN_AMOUNT = 0.4;
@@ -28,11 +35,10 @@ function drawDownscaled(bitmap: ImageBitmap, target: Dimensions): OffscreenCanva
   return canvas;
 }
 
-function sharpenCanvas(canvas: OffscreenCanvas): void {
-  const ctx = context2d(canvas);
-  const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+function sharpenedPixels(canvas: OffscreenCanvas): ImageData {
+  const image = context2d(canvas).getImageData(0, 0, canvas.width, canvas.height);
   sharpen(image.data, canvas.width, canvas.height, SHARPEN_AMOUNT);
-  ctx.putImageData(image, 0, 0);
+  return image;
 }
 
 async function resize(buffer: ArrayBuffer, mimeType: string, options: ResizeOptions): Promise<Blob> {
@@ -43,18 +49,14 @@ async function resize(buffer: ArrayBuffer, mimeType: string, options: ResizeOpti
   const target = computeDimensions(bitmap.width, bitmap.height, options);
   const canvas = drawDownscaled(bitmap, target);
   bitmap.close();
-  sharpenCanvas(canvas);
 
-  const encoded = await canvas.convertToBlob({ type: 'image/webp', quality: options.quality });
-  // Some browsers cannot encode WebP and silently return PNG: no JPEG fallback
-  if (encoded.type !== 'image/webp') {
-    throw new Error('Ce navigateur ne sait pas encoder en WebP : choisissez « Sans traitement ».');
-  }
+  // libwebp compiled to WebAssembly: the same output in every WebView, unlike canvas.toBlob
+  // (WebKitGTK on Linux cannot encode WebP)
+  const webp = new Uint8Array(await encode(sharpenedPixels(canvas), { quality: Math.round(options.quality * 100) }));
 
   const source = extractExif(new Uint8Array(buffer));
   const exif = source && exifForResizedImage(source, target.width, target.height);
-  if (!exif) return encoded;
-  const webp = new Uint8Array(await encoded.arrayBuffer());
+  if (!exif) return new Blob([webp], { type: 'image/webp' });
   return new Blob([injectExifIntoWebp(webp, exif, target.width, target.height)], { type: 'image/webp' });
 }
 

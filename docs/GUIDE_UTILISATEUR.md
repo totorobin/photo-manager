@@ -358,20 +358,26 @@ Le panneau disparaît lorsque la file est vide.
 Ces options apparaissent à l'import (valeurs par défaut globales) et lors de la compression d'une
 photo. Elles s'appliquent à chaque fichier **avant** l'envoi.
 
-| Option | Valeurs | Défaut (import) | Défaut (compression) | Description |
-|---|---|---|---|---|
-| Max width (px) | 100 – 10 000 | 3000 | 2000 | Largeur maximale ; l'image est réduite proportionnellement |
-| Max height (px) | 100 – 10 000 | 3000 | 2000 | Hauteur maximale ; même principe |
-| Quality | 10 % – 100 % | 85 % | 75 % | Qualité de compression (JPEG et WebP) |
-| Format | Original, JPEG, WebP | Original | Original | Format de sortie |
+| Option | Valeurs | Défaut (import et compression) | Description |
+|---|---|---|---|
+| Format | WebP, Sans traitement | WebP | Format de sortie (voir ci-dessous) |
+| Max width (px) | 100 – 10 000 | 2560 | Largeur maximale ; l'image est réduite proportionnellement |
+| Max height (px) | 100 – 10 000 | 2560 | Hauteur maximale ; même principe |
+| Quality | 10 % – 100 % | 82 % | Qualité de compression WebP |
 
 Comportement :
 
 - Une image plus petite que les limites n'est **pas agrandie**.
-- Le ratio d'origine est conservé.
-- Format **Original** : le type MIME d'origine est gardé et le nom de fichier est inchangé.
-- Format **JPEG** ou **WebP** : le fichier est converti et reçoit l'extension `.jpg` ou `.webp`
-  (ex. `IMG_0001.png` devient `IMG_0001.jpg`).
+- Le ratio d'origine est conservé. Une photo de 6000 × 4000 px devient 2560 × 1707 px, une photo
+  verticale 4000 × 6000 px devient 1707 × 2560 px : la taille 2560 px couvre un affichage plein écran.
+- Format **WebP** (recommandé) : la photo est convertie en WebP et reçoit l'extension `.webp`
+  (ex. `IMG_0001.jpg` devient `IMG_0001.webp`). La réduction est faite en plusieurs étapes et une
+  légère netteté compense le flou de la réduction.
+- Les métadonnées EXIF (date de prise de vue, appareil, réglages, et GPS s'il existe) sont
+  conservées dans le WebP, sauf l'orientation qui est remise à « normal » car l'image est déjà
+  redressée.
+- Format **Sans traitement** : le fichier est envoyé tel quel, sans conversion ni redimensionnement.
+  Le nom de fichier est inchangé. Les options de taille et de qualité sont masquées.
 
 ---
 
@@ -397,11 +403,10 @@ Cliquez sur **✕**, puis confirmez. Le fichier est effacé du serveur et l'albu
 Cliquez sur **⚡** pour ouvrir la fenêtre **Compresser <nom>** :
 
 1. Un aperçu et la taille actuelle s'affichent.
-2. Réglez les options de redimensionnement (valeurs par défaut : 2000 × 2000, qualité 75 %,
-   format Original).
+2. Réglez les options de redimensionnement (valeurs par défaut : WebP, 2560 × 2560, qualité 82 %).
 3. Cliquez sur **Compresser**. L'application télécharge la photo, la redimensionne, puis envoie la
    version compressée.
-4. Si le nom change (passage à JPEG ou WebP), l'original est supprimé. Sinon, la version compressée
+4. Si le nom change (passage à WebP), l'original est supprimé. Sinon, la version compressée
    **remplace** l'original.
 5. Le résultat affiche la nouvelle taille et son pourcentage par rapport à l'original.
 
@@ -442,8 +447,8 @@ l'IPv6. Si la connexion échoue, indiquez explicitement `127.0.0.1` comme hôte.
   compression sont définitifs. Conservez une copie de vos photos d'origine.
 - **Noms de fichiers** : évitez les caractères spéciaux et les espaces dans les noms d'albums et de
   photos pour éviter les problèmes d'affichage et d'URL.
-- **Redimensionnement** : pour des photos destinées au web, des dimensions de 2000 à 3000 px et une
-  qualité de 75 à 85 % offrent un bon compromis taille / qualité.
+- **Redimensionnement** : les valeurs par défaut (WebP, 2560 px, qualité 82 %) gardent une bonne
+  netteté en plein écran. Utilisez **Sans traitement** pour conserver un fichier d'origine.
 
 ---
 

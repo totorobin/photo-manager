@@ -13,7 +13,7 @@ Le projet est construit avec **Tauri 2** (backend Rust), **Vue 3**, **Pinia** et
 - Création d'albums (dossier + fichier `_info.md`).
 - Édition des informations d'un album : titre, date, auteur, lieu, photo de couverture.
 - Import de photos par glisser-déposer ou sélection, avec file d'attente et redimensionnement
-  (dimensions max, qualité, format JPEG / WebP / original).
+  (dimensions max 2560 px, qualité WebP, ou envoi sans traitement ; EXIF conservé).
 - Visualisation en plein écran (lightbox), compression et suppression des photos.
 
 ## Démarrage rapide

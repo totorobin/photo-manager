@@ -39,7 +39,8 @@ export interface SavedServer {
   lastUsed?: number;
 }
 
-export type ImageFormat = 'original' | 'jpg' | 'webp';
+/** webp: converted to WebP at the chosen size; none: uploaded as it is. */
+export type ImageFormat = 'webp' | 'none';
 
 export interface ResizeOptions {
   maxWidth: number;

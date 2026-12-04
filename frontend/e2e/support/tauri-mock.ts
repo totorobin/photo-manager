@@ -29,6 +29,8 @@ export function installTauriMock(): void {
   interface MockState {
     connected: boolean;
     albums: Record<string, MockAlbum>;
+    /** What the last upload_photo call received: lets the tests check the format sent */
+    lastUpload?: { filename: string; size: number; head: string };
   }
 
   function seedState(): MockState {
@@ -178,6 +180,8 @@ export function installTauriMock(): void {
         const filename = str('filename');
         const album = requireAlbum(albumId);
         if (!album.photos.includes(filename)) album.photos.push(filename);
+        // head: first bytes of the file, as a binary string (RIFF...WEBP for WebP)
+        state.lastUpload = { filename, size: bytes.length, head: bytes.slice(0, 12) };
         saveState(state);
         return `/photos/${albumId}/${encodeURIComponent(filename)}`;
       }

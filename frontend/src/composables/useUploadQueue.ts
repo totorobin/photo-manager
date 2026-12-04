@@ -20,22 +20,16 @@ export function useUploadQueue() {
     processing = true;
     try {
       // Step 1: resize
-      console.log('[UploadQueue] Resizing task:', task.id, task.filename);
       queue.updateTask(task.id, { status: 'resizing', progress: 0 });
       const rawFile = toRaw(task.file);
-      console.log('[UploadQueue] Raw file:', rawFile?.constructor?.name, rawFile?.name, rawFile?.size);
       const blob = await resize(rawFile, toRaw(task.resizeOptions));
       const filename = getOutputFilename(rawFile, toRaw(task.resizeOptions));
-      console.log('[UploadQueue] Resize done. Blob:', blob.size, 'filename:', filename);
       queue.updateTask(task.id, { filename, status: 'uploading', progress: 0, resizedSize: blob.size });
 
       // Step 2: upload
-      console.log('[UploadQueue] Uploading to album:', task.albumId);
       await uploadPhoto(task.albumId, blob, filename, (pct) => {
         queue.updateTask(task.id, { progress: pct });
       });
-
-      console.log('[UploadQueue] Upload done:', filename);
       queue.updateTask(task.id, { status: 'done', progress: 100 });
       await albumsStore.refresh();
     } catch (err) {

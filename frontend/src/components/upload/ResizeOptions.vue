@@ -2,40 +2,43 @@
   <div class="resize-options">
     <div class="row">
       <div class="field">
-        <label>Max width (px)</label>
-        <input type="number" :value="modelValue.maxWidth" min="100" max="10000" @change="update('maxWidth', +($event.target as HTMLInputElement).value)" />
-      </div>
-      <div class="field">
-        <label>Max height (px)</label>
-        <input type="number" :value="modelValue.maxHeight" min="100" max="10000" @change="update('maxHeight', +($event.target as HTMLInputElement).value)" />
-      </div>
-    </div>
-    <div class="row">
-      <div class="field">
-        <label>Quality: {{ Math.round(modelValue.quality * 100) }}%</label>
-        <input
-          type="range"
-          :value="modelValue.quality"
-          min="0.1"
-          max="1"
-          step="0.05"
-          @input="update('quality', +($event.target as HTMLInputElement).value)"
-        />
-      </div>
-      <div class="field">
         <label>Format</label>
-        <select :value="modelValue.format" @change="update('format', ($event.target as HTMLSelectElement).value as any)">
-          <option value="original">Original</option>
-          <option value="jpg">JPEG</option>
-          <option value="webp">WebP</option>
+        <select data-testid="resize-format" :value="modelValue.format" @change="update('format', ($event.target as HTMLSelectElement).value as ImageFormat)">
+          <option value="webp">WebP (recommended)</option>
+          <option value="none">No processing (upload as is)</option>
         </select>
       </div>
     </div>
+    <template v-if="modelValue.format !== 'none'">
+      <div class="row">
+        <div class="field">
+          <label>Max width (px)</label>
+          <input type="number" :value="modelValue.maxWidth" min="100" max="10000" @change="update('maxWidth', +($event.target as HTMLInputElement).value)" />
+        </div>
+        <div class="field">
+          <label>Max height (px)</label>
+          <input type="number" :value="modelValue.maxHeight" min="100" max="10000" @change="update('maxHeight', +($event.target as HTMLInputElement).value)" />
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>Quality: {{ Math.round(modelValue.quality * 100) }}%</label>
+          <input
+            type="range"
+            :value="modelValue.quality"
+            min="0.1"
+            max="1"
+            step="0.01"
+            @input="update('quality', +($event.target as HTMLInputElement).value)"
+          />
+        </div>
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { ResizeOptions } from '@/types';
+import type { ImageFormat, ResizeOptions } from '@/types';
 
 const props = defineProps<{ modelValue: ResizeOptions }>();
 const emit = defineEmits<{ 'update:modelValue': [v: ResizeOptions] }>();

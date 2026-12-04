@@ -16,3 +16,14 @@ Feature: Photo Upload
     And I start the upload
     Then the upload queue panel should appear
     And the queue should contain at least 1 task
+
+  Scenario: Photos are uploaded as WebP by default
+    When I upload a test image file
+    And I start the upload
+    Then the last upload should be the WebP file "test.webp"
+
+  Scenario: A photo can be uploaded without processing
+    When I upload a test image file
+    And I set the photo format to "none"
+    And I start the upload
+    Then the last upload should be the unprocessed JPEG file "test.jpg"

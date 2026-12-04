@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeDimensions, outputMimeType, outputFilename } from '@/utils/resizeUtils';
+import { computeDimensions, downscaleSteps, outputMimeType, outputFilename } from '@/utils/resizeUtils';
 
 describe('computeDimensions', () => {
   it('keeps original size when within limits', () => {
@@ -36,46 +36,79 @@ describe('computeDimensions', () => {
     expect(computeDimensions(100, 100, { maxWidth: 2000, maxHeight: 2000 }))
       .toEqual({ width: 100, height: 100 });
   });
+
+  it('fits a 24 Mpx landscape photo in the 2560 px full-screen size', () => {
+    // 6000x4000 camera photo
+    expect(computeDimensions(6000, 4000, { maxWidth: 2560, maxHeight: 2560 }))
+      .toEqual({ width: 2560, height: 1707 });
+  });
+
+  it('fits a portrait photo by its height', () => {
+    expect(computeDimensions(4000, 6000, { maxWidth: 2560, maxHeight: 2560 }))
+      .toEqual({ width: 1707, height: 2560 });
+  });
+});
+
+describe('downscaleSteps', () => {
+  it('goes straight to the target for a small reduction', () => {
+    expect(downscaleSteps(1000, 800, { width: 800, height: 640 }))
+      .toEqual([{ width: 800, height: 640 }]);
+  });
+
+  it('halves the image first for a large reduction', () => {
+    // 6000x4000 -> 2560x1707: one halving (3000x2000), then the target
+    expect(downscaleSteps(6000, 4000, { width: 2560, height: 1707 }))
+      .toEqual([{ width: 3000, height: 2000 }, { width: 2560, height: 1707 }]);
+  });
+
+  it('never goes below the target in an intermediate step', () => {
+    const steps = downscaleSteps(8000, 8000, { width: 1000, height: 1000 });
+    expect(steps.map((s) => s.width)).toEqual([4000, 2000, 1000]);
+    expect(steps.every((s) => s.width >= 1000 && s.height >= 1000)).toBe(true);
+  });
+
+  it('does not repeat the target when the last halving reaches it', () => {
+    const steps = downscaleSteps(4000, 4000, { width: 1000, height: 1000 });
+    expect(steps).toEqual([{ width: 2000, height: 2000 }, { width: 1000, height: 1000 }]);
+  });
+
+  it('keeps the target when the image is already that size', () => {
+    expect(downscaleSteps(2560, 1707, { width: 2560, height: 1707 }))
+      .toEqual([{ width: 2560, height: 1707 }]);
+  });
 });
 
 describe('outputMimeType', () => {
-  it('returns image/webp for webp format', () => {
+  it('returns image/webp for webp format, whatever the source', () => {
     expect(outputMimeType('webp', 'image/jpeg')).toBe('image/webp');
+    expect(outputMimeType('webp', 'image/png')).toBe('image/webp');
   });
 
-  it('returns image/jpeg for jpg format', () => {
-    expect(outputMimeType('jpg', 'image/png')).toBe('image/jpeg');
+  it('keeps the source mime type when there is no processing', () => {
+    expect(outputMimeType('none', 'image/png')).toBe('image/png');
   });
 
-  it('preserves source mime for original format', () => {
-    expect(outputMimeType('original', 'image/png')).toBe('image/png');
-  });
-
-  it('falls back to image/jpeg when source mime is empty', () => {
-    expect(outputMimeType('original', '')).toBe('image/jpeg');
+  it('falls back to a generic type when the source mime is empty and not processed', () => {
+    expect(outputMimeType('none', '')).toBe('application/octet-stream');
   });
 });
 
 describe('outputFilename', () => {
-  it('keeps original name for original format', () => {
-    expect(outputFilename('photo.jpg', 'original')).toBe('photo.jpg');
-    expect(outputFilename('image.png', 'original')).toBe('image.png');
+  it('keeps the original name without processing', () => {
+    expect(outputFilename('photo.jpg', 'none')).toBe('photo.jpg');
+    expect(outputFilename('image.png', 'none')).toBe('image.png');
   });
 
-  it('replaces extension with .jpg for jpg format', () => {
-    expect(outputFilename('photo.png', 'jpg')).toBe('photo.jpg');
-    expect(outputFilename('image.PNG', 'jpg')).toBe('image.jpg');
-  });
-
-  it('replaces extension with .webp for webp format', () => {
+  it('replaces the extension with .webp', () => {
     expect(outputFilename('photo.jpg', 'webp')).toBe('photo.webp');
+    expect(outputFilename('image.PNG', 'webp')).toBe('image.webp');
   });
 
   it('handles files without extension', () => {
-    expect(outputFilename('photo', 'jpg')).toBe('photo.jpg');
+    expect(outputFilename('photo', 'webp')).toBe('photo.webp');
   });
 
-  it('handles dotfiles', () => {
+  it('handles upper-case extensions', () => {
     expect(outputFilename('IMG_0001.JPG', 'webp')).toBe('IMG_0001.webp');
   });
 });

@@ -56,6 +56,7 @@ import { useImageResize } from '@/composables/useImageResize';
 import { usePhotoUrl } from '@/composables/usePhotoUrl';
 import { uploadPhoto, deletePhoto } from '@/api/upload';
 import { formatSize } from '@/utils/resizeUtils';
+import { DEFAULT_RESIZE } from '@/stores/uploadQueue';
 import { invoke } from '@tauri-apps/api/core';
 import type { ResizeOptions as ResizeOptionsType } from '@/types';
 
@@ -70,7 +71,7 @@ const emit = defineEmits<{ close: []; done: [newName: string] }>();
 const { resize, getOutputFilename } = useImageResize();
 const { getPhotoUrl } = usePhotoUrl();
 
-const options = ref<ResizeOptionsType>({ maxWidth: 2000, maxHeight: 2000, quality: 0.75, format: 'original' });
+const options = ref<ResizeOptionsType>({ ...DEFAULT_RESIZE });
 const compressing = ref(false);
 const progress = ref(0);
 const progressLabel = ref('');

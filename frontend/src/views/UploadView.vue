@@ -70,7 +70,10 @@ function onFilesSelected(files: File[]) {
 }
 
 function startUpload() {
-  queue.enqueue(albumId.value, pendingFiles.value.map((p) => p.file), globalOptions.value);
+  // Each file keeps the options chosen on its own preview
+  for (const item of pendingFiles.value) {
+    queue.enqueue(albumId.value, [item.file], item.options);
+  }
   pendingFiles.value = [];
 }
 </script>

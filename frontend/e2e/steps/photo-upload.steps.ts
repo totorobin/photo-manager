@@ -1,4 +1,5 @@
 import { createBdd } from 'playwright-bdd';
+import type { Page } from '@playwright/test';
 import { test, expect } from '../support/fixtures';
 import { selectTestImage } from '../support/upload';
 
@@ -31,4 +32,35 @@ Then('the upload queue panel should appear', async ({ page }) => {
 Then('the queue should contain at least 1 task', async ({ page }) => {
   const tasks = page.locator('[data-testid^="queue-task-"]');
   await expect(tasks.first()).toBeVisible();
+});
+
+/** What the mock server received last (see e2e/support/tauri-mock.ts). */
+async function lastUpload(page: Page): Promise<{ filename: string; size: number; head: string } | null> {
+  return page.evaluate(() => {
+    const raw = window.sessionStorage.getItem('tauri-mock-state');
+    return raw ? (JSON.parse(raw).lastUpload ?? null) : null;
+  });
+}
+
+When('I set the photo format to {string}', async ({ page }, format: string) => {
+  // The preview of the selected file has its own options (the global ones are copied at selection)
+  await page.locator('.previews [data-testid="resize-format"]').first().selectOption(format);
+});
+
+Then('the last upload should be the WebP file {string}', async ({ page }, filename: string) => {
+  await expect.poll(() => lastUpload(page)).not.toBeNull();
+  const upload = await lastUpload(page);
+  expect(upload?.filename).toBe(filename);
+  // RIFF <size> WEBP: the container of a WebP file
+  expect(upload?.head.slice(0, 4)).toBe('RIFF');
+  expect(upload?.head.slice(8, 12)).toBe('WEBP');
+});
+
+Then('the last upload should be the unprocessed JPEG file {string}', async ({ page }, filename: string) => {
+  await expect.poll(() => lastUpload(page)).not.toBeNull();
+  const upload = await lastUpload(page);
+  expect(upload?.filename).toBe(filename);
+  // JPEG start-of-image marker: the bytes are the ones of the selected file
+  expect(upload?.head.slice(0, 2)).toBe('ÿØ');
+  expect(upload?.size).toBeGreaterThan(0);
 });

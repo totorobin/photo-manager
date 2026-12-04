@@ -3,10 +3,10 @@ import { ref, computed } from 'vue';
 import type { UploadTask, ResizeOptions } from '@/types';
 
 export const DEFAULT_RESIZE: ResizeOptions = {
-  maxWidth: 3000,
-  maxHeight: 3000,
-  quality: 0.85,
-  format: 'original',
+  maxWidth: 2560,
+  maxHeight: 2560,
+  quality: 0.82,
+  format: 'webp',
 };
 
 export const useUploadQueueStore = defineStore('uploadQueue', () => {

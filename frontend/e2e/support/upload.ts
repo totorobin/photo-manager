@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 /** Opens the upload page of an album and selects one generated JPEG via the dropzone. */
 export async function selectTestImage(page: Page, albumId: string) {
@@ -27,4 +28,18 @@ export async function selectTestImage(page: Page, albumId: string) {
     mimeType: 'image/jpeg',
     buffer: Buffer.from(buffer),
   });
+}
+
+/**
+ * Waits for the first upload task to finish. A failed task throws the message the app
+ * shows for it, so the CI log says why (the WASM encoder, the mock, ...).
+ */
+export async function waitForFirstUpload(page: Page) {
+  const done = page.locator('.queue-badge.done');
+  const failed = page.locator('.task-error');
+  // The first WebP encoding loads the WASM encoder: slower on a CI runner
+  await expect(done.or(failed)).toBeVisible({ timeout: 30000 });
+  if (await failed.count()) {
+    throw new Error(`upload failed in the app: ${await failed.first().innerText()}`);
+  }
 }

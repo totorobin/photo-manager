@@ -1,7 +1,7 @@
 import { createBdd } from 'playwright-bdd';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/fixtures';
-import { selectTestImage } from '../support/upload';
+import { selectTestImage, waitForFirstUpload } from '../support/upload';
 
 const { Given, When, Then } = createBdd(test);
 
@@ -49,6 +49,7 @@ When('I set the photo format to {string}', async ({ page }, format: string) => {
 
 Then('the last upload should be the WebP file {string}', async ({ page }, filename: string) => {
   // The first WebP encoding loads the WASM encoder: slower on a CI runner
+  await waitForFirstUpload(page);
   await expect.poll(() => lastUpload(page), { timeout: 30000 }).not.toBeNull();
   const upload = await lastUpload(page);
   expect(upload?.filename).toBe(filename);

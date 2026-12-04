@@ -18,8 +18,13 @@ async function connectWith(creds) {
 }
 
 Given('the desktop app is started', async () => {
-  // Each scenario starts from an empty saved-server list
   await (await $('body')).waitForExist({ timeout: 30000 });
+  // The application process is shared by all scenarios of a feature file: close the
+  // FTP session held by the Rust side, otherwise the app reopens on the album list
+  await browser.executeAsync((done) => {
+    window.__TAURI_INTERNALS__.invoke('ftp_disconnect').finally(() => done());
+  });
+  // And start each scenario from an empty saved-server list
   await browser.execute(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();

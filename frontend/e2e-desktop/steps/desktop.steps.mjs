@@ -1,5 +1,5 @@
 import { Given, When, Then } from '@wdio/cucumber-framework';
-import { $, browser, expect } from '@wdio/globals';
+import { $, $$, browser, expect } from '@wdio/globals';
 import { FTP, TEST_PHOTO_NAME, testPhotoPath } from '../support/ftp.mjs';
 
 const byTestId = (id) => $(`[data-testid="${id}"]`);
@@ -80,22 +80,35 @@ When('I create an album named {string} with title {string}', async (name, title)
   await (await $('//button[normalize-space()="Create"]')).click();
 });
 
+/**
+ * Waits for the upload queue to report a finished upload. Fails at once with the
+ * app's own error message, and otherwise with the whole queue panel text.
+ */
+async function waitForUploadToFinish(timeoutMs = 60000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    for (const error of await $$('.task-error')) {
+      if (await error.isExisting()) {
+        throw new Error(`upload failed in the app: ${await error.getText()}`);
+      }
+    }
+    const badge = await $('.queue-badge.done');
+    if ((await badge.isExisting()) && (await badge.getText()).includes('1 done')) return;
+    await browser.pause(500);
+  }
+  const panel = await $('.queue-panel');
+  const state = (await panel.isExisting()) ? await panel.getText() : 'no upload queue panel';
+  await browser.saveScreenshot('reports/upload-timeout.png');
+  throw new Error(`upload did not finish after ${timeoutMs} ms. Queue: ${state}`);
+}
+
 When('I upload the test photo to album {string}', async (id) => {
   await (await byTestId(`album-card-${id}`)).click();
   await (await byTestId('upload-btn')).click();
   // Native file pickers cannot be driven: the hidden file input receives the path directly
   await (await $('input[type="file"]')).addValue(testPhotoPath());
   await (await byTestId('start-upload-btn')).click();
-  await browser.waitUntil(
-    async () => {
-      const badge = await $('.queue-badge.done');
-      return (await badge.isExisting()) && (await badge.getText()).includes('1 done');
-    },
-    {
-      timeout: 60000,
-      timeoutMsg: 'the upload did not finish',
-    }
-  );
+  await waitForUploadToFinish();
   // The photo grid lives on the album page
   await (await $('.back-link')).click();
   await (await byTestId('photo-grid')).waitForDisplayed({ timeout: 30000 });

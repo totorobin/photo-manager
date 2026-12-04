@@ -99,7 +99,7 @@ jobs:
           echo "APK: $APK / package: $PACKAGE"
 
       - name: Install Appium UiAutomator2 driver
-        run: pnpm exec appium driver install uiautomator2
+        run: pnpm --filter @photo-manager/frontend exec appium driver install uiautomator2
 
       # The emulator reaches the host through 10.0.2.2: ProFTPD must advertise that
       # address for passive mode
@@ -110,7 +110,7 @@ jobs:
 
       - name: Start Appium server
         run: |
-          nohup pnpm exec appium --log-level warn > appium.log 2>&1 &
+          nohup pnpm --filter @photo-manager/frontend exec appium --log-level warn > appium.log 2>&1 &
           timeout 60 bash -c 'until (echo > /dev/tcp/127.0.0.1/4723) 2>/dev/null; do sleep 2; done'
 
       - name: Run smoke test on emulator

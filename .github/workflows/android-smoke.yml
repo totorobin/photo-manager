@@ -81,11 +81,20 @@ jobs:
 
       - name: Locate APK and application id
         run: |
-          APK="$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' -path '*x86_64*' | head -1)"
-          test -n "$APK"
+          echo "APK files produced by the build:"
+          find src-tauri/gen/android -name '*.apk' || true
+          # Tauri's output folder depends on the targets: take the debug APK, whatever its folder
+          APK="$(find src-tauri/gen/android -name '*.apk' | grep -i debug | head -1 || true)"
+          if [ -z "$APK" ]; then APK="$(find src-tauri/gen/android -name '*.apk' | head -1 || true)"; fi
+          if [ -z "$APK" ]; then echo "::error::no APK was produced by the build"; exit 1; fi
           echo "ANDROID_APK=$PWD/$APK" >> "$GITHUB_ENV"
-          PACKAGE="$(grep -rho 'applicationId = "[^"]*"' src-tauri/gen/android/app | head -1 | cut -d'"' -f2)"
-          test -n "$PACKAGE"
+          # Package name: applicationId in the generated Gradle file, otherwise the Tauri
+          # identifier with dashes replaced by underscores (same rule as Tauri)
+          PACKAGE="$(grep -rho 'applicationId = "[^"]*"' src-tauri/gen/android/app || true)"
+          PACKAGE="$(echo "$PACKAGE" | head -1 | cut -d'"' -f2)"
+          if [ -z "$PACKAGE" ]; then
+            PACKAGE="$(node -p "require('./src-tauri/tauri.conf.json').identifier.replace(/-/g, '_')")"
+          fi
           echo "ANDROID_APP_PACKAGE=$PACKAGE" >> "$GITHUB_ENV"
           echo "APK: $APK / package: $PACKAGE"
 

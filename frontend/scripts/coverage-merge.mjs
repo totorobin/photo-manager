@@ -1,7 +1,7 @@
 // Merges the coverage of every test suite into one report.
 //
 //   node scripts/coverage-merge.mjs --out <dir> [--unit <coverage-final.json>]
-//     [--e2e <dir of raw snapshots>] [--rust <cargo llvm-cov json>] [--threshold 10]
+//     [--e2e <dir of raw snapshots>] [--rust <cargo llvm-cov json>] [--threshold 60]
 //
 // Frontend: unit (Vitest) and E2E (Playwright) coverage are merged file by file,
 // as Istanbul coverage maps. Rust: its line totals are added to the frontend totals
@@ -17,7 +17,7 @@ if (!args.out) {
   console.error('usage: coverage-merge.mjs --out <dir> [--unit file] [--e2e dir] [--rust file] [--threshold n]');
   process.exit(2);
 }
-const threshold = Number(args.threshold ?? 10);
+const threshold = Number(args.threshold ?? 60);
 
 // 1. Frontend: one merged coverage map from every input
 const frontend = libCoverage.createCoverageMap({});

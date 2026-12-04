@@ -22,3 +22,24 @@ impl AppState {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn credentials_round_trip_through_json() {
+        let creds = FtpCredentials {
+            host: "ftp.exemple.fr".to_string(),
+            port: 21,
+            user: "www-data".to_string(),
+            password: "secret".to_string(),
+            root: "/var/www/html/photos".to_string(),
+        };
+        let json = serde_json::to_string(&creds).unwrap();
+        assert!(json.contains("\"root\""));
+        let back: FtpCredentials = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, creds);
+    }
+}
+

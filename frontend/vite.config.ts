@@ -48,9 +48,6 @@ export default defineConfig({
       // 'json' (coverage-final.json) is merged with the E2E coverage by scripts/coverage-merge.mjs
       reporter: ['text', 'html', 'json-summary', 'json'],
       reportsDirectory: 'coverage',
-      // Starting threshold, deliberately low: raise it as the coverage grows.
-      // Below this value, `vitest run --coverage` fails and blocks the CI.
-      thresholds: { lines: 10, functions: 10, branches: 10, statements: 10 },
     },
     alias: {
       '@': new URL('./src', import.meta.url).pathname,

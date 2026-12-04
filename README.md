@@ -74,9 +74,9 @@ Le workflow `.github/workflows/tests.yml` s'exécute à chaque push et à chaque
 ### Rapports
 
 - **Par test** : chaque job publie ses résultats en check GitHub (onglet *Checks* du run et de la PR).
-- **Couverture** : résumé dans la page du run (frontend : Vitest ; Rust : `cargo llvm-cov`). Le seuil est de **10 %** de lignes ; il est fixé dans `frontend/vite.config.ts` et dans le job `rust` de `tests.yml`. En dessous, le job échoue.
+- **Couverture** : résumé dans la page du run (frontend : Vitest ; Rust : `cargo llvm-cov`). Le job `rust` échoue sous 10 % de lignes (`--fail-under-lines` dans `tests.yml`).
 - **Rapports HTML** : Playwright (captures, traces) et couverture frontend sont disponibles en artefacts du run.
-- **Couverture globale** : le job `coverage` fusionne la couverture unitaire, E2E (instrumentation Istanbul) et Rust, et calcule un pourcentage global de lignes. Il échoue sous 10 %. Le rapport fusionné (HTML, LCOV) est en artefact `coverage-global`.
+- **Couverture globale** : le job `coverage` fusionne la couverture unitaire, E2E (instrumentation Istanbul) et Rust, et calcule un pourcentage global de lignes. Il échoue sous **60 %** de lignes (seuil fixé dans `tests.yml`, job `coverage`). Le rapport fusionné (HTML, LCOV) est en artefact `coverage-global`.
 - **En local** : `E2E_COVERAGE=1 pnpm test:e2e` puis `pnpm test:unit`, puis `node frontend/scripts/coverage-merge.mjs --out coverage-all --unit frontend/coverage/coverage-final.json --e2e frontend/coverage-e2e/raw`.
 
 ## Documentation

@@ -380,9 +380,9 @@ pub async fn upload_photo(
     Ok(ftp_path)
 }
 
-pub async fn read_photo(creds: &FtpCredentials, ftp_path: &str) -> Result<String, String> {
-    let ext = ftp_path.rsplit('.').next().unwrap_or("jpg").to_lowercase();
-    let mime = match ext.as_str() {
+/// Content type served for a photo, from its extension (case-insensitive).
+fn mime_for(ext: &str) -> &'static str {
+    match ext.to_lowercase().as_str() {
         "jpg" | "jpeg" => "image/jpeg",
         "png" => "image/png",
         "gif" => "image/gif",
@@ -390,7 +390,11 @@ pub async fn read_photo(creds: &FtpCredentials, ftp_path: &str) -> Result<String
         "bmp" => "image/bmp",
         "svg" => "image/svg+xml",
         _ => "application/octet-stream",
-    };
+    }
+}
+
+pub async fn read_photo(creds: &FtpCredentials, ftp_path: &str) -> Result<String, String> {
+    let mime = mime_for(ftp_path.rsplit('.').next().unwrap_or("jpg"));
 
     let ftp_path_clone = ftp_path.to_string();
     let bytes = with_ftp(creds, move |ftp| {
@@ -422,16 +426,21 @@ pub async fn delete_photo(
     .await
 }
 
+/// Id of a new album: `parent/name`, or `name` at the root.
+fn new_album_id(parent_id: Option<&str>, name: &str) -> String {
+    match parent_id {
+        Some(p) if !p.is_empty() => format!("{}/{}", p, name),
+        _ => name.to_string(),
+    }
+}
+
 pub async fn create_album(
     creds: &FtpCredentials,
     parent_id: Option<&str>,
     name: &str,
     title: &str,
 ) -> Result<String, String> {
-    let album_id = match parent_id {
-        Some(p) if !p.is_empty() => format!("{}/{}", p, name),
-        _ => name.to_string(),
-    };
+    let album_id = new_album_id(parent_id, name);
     let content = serialize_info_md(title, "", "", "", "");
     let info_path = format!("{}/_info.md", album_id);
     let album_id_clone = album_id.clone();
@@ -555,3 +564,90 @@ mod tests {
         assert_eq!(parse_info_md("- **Date** : 2020\n", "dossier").title, "dossier");
     }
 }
+
+#[cfg(test)]
+mod pure_tests {
+    use super::*;
+
+    #[test]
+    fn mime_follows_the_extension_whatever_its_case() {
+        assert_eq!(mime_for("jpg"), "image/jpeg");
+        assert_eq!(mime_for("JPEG"), "image/jpeg");
+        assert_eq!(mime_for("Png"), "image/png");
+        assert_eq!(mime_for("gif"), "image/gif");
+        assert_eq!(mime_for("webp"), "image/webp");
+        assert_eq!(mime_for("bmp"), "image/bmp");
+        assert_eq!(mime_for("svg"), "image/svg+xml");
+    }
+
+    #[test]
+    fn unknown_extension_is_served_as_binary() {
+        assert_eq!(mime_for("tiff"), "application/octet-stream");
+        assert_eq!(mime_for(""), "application/octet-stream");
+    }
+
+    #[test]
+    fn new_album_is_at_the_root_or_under_its_parent() {
+        assert_eq!(new_album_id(None, "vacances"), "vacances");
+        assert_eq!(new_album_id(Some(""), "vacances"), "vacances");
+        assert_eq!(new_album_id(Some("2024"), "vacances"), "2024/vacances");
+        assert_eq!(new_album_id(Some("2024/ete"), "plage"), "2024/ete/plage");
+    }
+
+    #[test]
+    fn only_image_files_are_photos() {
+        assert!(is_image("photo.jpg"));
+        assert!(is_image("PHOTO.JPEG"));
+        assert!(is_image("scan.v2.png"));
+        assert!(!is_image("_info.md"));
+        assert!(!is_image("notes.txt"));
+        assert!(!is_image("jpg"));
+        assert!(!is_image("photo.jpg.txt"));
+    }
+
+    #[test]
+    fn info_fields_accept_the_variants_written_by_hand() {
+        let raw = "# Titre\n* **Date :** 2020\n+ Auteur: Bob\n-  **Lieu** :   \n";
+        let info = parse_info_md(raw, "dossier");
+        assert_eq!(info.title, "Titre");
+        assert_eq!(info.date, "2020");
+        assert_eq!(info.author, "Bob");
+        assert_eq!(info.lieu, "");
+    }
+
+    #[test]
+    fn a_utf8_bom_and_crlf_do_not_break_the_title() {
+        let info = parse_info_md("\u{feff}# Été\r\n- **Date** : 1\r\n", "x");
+        assert_eq!(info.title, "Été");
+        assert_eq!(info.date, "1");
+    }
+
+    #[test]
+    fn info_file_round_trips_special_characters() {
+        let raw = serialize_info_md("Noël à Lyon", "24 déc.", "Zoé", "Côte d'Or", "a b.jpg");
+        let info = parse_info_md(&raw, "x");
+        assert_eq!(info.title, "Noël à Lyon");
+        assert_eq!(info.date, "24 déc.");
+        assert_eq!(info.author, "Zoé");
+        assert_eq!(info.lieu, "Côte d'Or");
+        assert_eq!(info.thumbnail, "a b.jpg");
+    }
+
+    #[test]
+    fn cover_is_the_first_photo_when_none_is_configured() {
+        let images = vec!["a/1.jpg".to_string(), "a/2.jpg".to_string()];
+        let names = vec!["1.jpg".to_string(), "2.jpg".to_string()];
+        let thumbs = vec![None, Some("a/thumbs/2.jpg".to_string())];
+        let (cover, cover_thumb) = resolve_thumbnail("a", "", &images, &names, &thumbs, &[]);
+        assert_eq!(cover.as_deref(), Some("a/1.jpg"));
+        assert_eq!(cover_thumb, None);
+    }
+
+    #[test]
+    fn an_album_without_photos_has_no_cover() {
+        let (cover, cover_thumb) = resolve_thumbnail("a", "missing.jpg", &[], &[], &[], &[]);
+        assert_eq!(cover, None);
+        assert_eq!(cover_thumb, None);
+    }
+}
+

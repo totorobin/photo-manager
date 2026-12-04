@@ -12,6 +12,7 @@
     "test:unit": "pnpm --filter @photo-manager/frontend run test",
     "test:e2e": "pnpm --filter @photo-manager/frontend run test:e2e",
     "test:desktop": "pnpm --filter @photo-manager/frontend run test:desktop",
+    "test:android": "pnpm --filter @photo-manager/frontend run test:android",
     "ftp:up": "docker compose -f docker/compose.yaml up -d --build",
     "ftp:down": "docker compose -f docker/compose.yaml down"
   },

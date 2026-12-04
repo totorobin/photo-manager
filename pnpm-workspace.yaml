@@ -2,7 +2,9 @@ packages:
   - frontend
 
 allowBuilds:
+  appium: false
   edgedriver: false
   esbuild: false
   geckodriver: false
+  sharp: false
   vue-demi: false

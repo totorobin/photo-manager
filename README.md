@@ -69,6 +69,7 @@ Le workflow `.github/workflows/tests.yml` s'exécute à chaque push et à chaque
 | `unit` | typecheck, lint, tests Vitest |
 | `e2e` | Playwright (Tauri mocké, Chromium) |
 | `desktop` | WebdriverIO sur le binaire Tauri, avec le serveur FTP de test (Docker) |
+| `android-smoke` | **Manuel uniquement** (onglet Actions, « Run workflow ») : APK debug sur émulateur Android, Appium, smoke test |
 
 ## Documentation
 

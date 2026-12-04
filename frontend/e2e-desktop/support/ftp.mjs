@@ -15,7 +15,7 @@ export const FTP = {
 };
 
 // 1x1 PNG, written to the temp directory at run time (no binary file in the repository)
-const PIXEL_PNG =
+export const PIXEL_PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==';
 
 export const TEST_PHOTO_NAME = 'photo-manager-e2e.png';

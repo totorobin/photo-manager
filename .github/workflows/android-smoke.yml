@@ -1,0 +1,137 @@
+name: Android smoke test
+
+# Manual only: an emulator run takes 30 minutes or more.
+# Start it from the Actions tab: "Run workflow".
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PNPM_VERSION: 12.18.0
+  NODE_VERSION: 22
+  NDK_VERSION: 27.0.11902837
+
+jobs:
+  android-smoke:
+    name: Android smoke test (emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # The emulator needs hardware virtualization (/dev/kvm)
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools ndk;${{ env.NDK_VERSION }}
+
+      - name: Configure NDK path
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          test -d "${SDK}/ndk/${NDK_VERSION}"
+          echo "NDK_HOME=${SDK}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: android-smoke
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Same generation steps as build.yml: the Android project is not committed
+      - name: Generate Android project
+        run: |
+          pnpm tauri android init --ci
+          pnpm tauri icon src-tauri/icons/logo.svg
+
+      - name: Build debug APK (x86_64, for the emulator)
+        run: pnpm tauri android build --debug --apk --target x86_64
+
+      - name: Locate APK and application id
+        run: |
+          APK="$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' -path '*x86_64*' | head -1)"
+          test -n "$APK"
+          echo "ANDROID_APK=$PWD/$APK" >> "$GITHUB_ENV"
+          PACKAGE="$(grep -rho 'applicationId = "[^"]*"' src-tauri/gen/android/app | head -1 | cut -d'"' -f2)"
+          test -n "$PACKAGE"
+          echo "ANDROID_APP_PACKAGE=$PACKAGE" >> "$GITHUB_ENV"
+          echo "APK: $APK / package: $PACKAGE"
+
+      - name: Install Appium UiAutomator2 driver
+        run: pnpm exec appium driver install uiautomator2
+
+      # The emulator reaches the host through 10.0.2.2: ProFTPD must advertise that
+      # address for passive mode
+      - name: Start FTP test server
+        run: |
+          FTP_PUBLIC_HOST=10.0.2.2 pnpm ftp:up
+          timeout 120 bash -c 'until (echo > /dev/tcp/127.0.0.1/2121) 2>/dev/null; do sleep 2; done'
+
+      - name: Start Appium server
+        run: |
+          nohup pnpm exec appium --log-level warn > appium.log 2>&1 &
+          timeout 60 bash -c 'until (echo > /dev/tcp/127.0.0.1/4723) 2>/dev/null; do sleep 2; done'
+
+      - name: Run smoke test on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: pnpm test:android
+
+      - name: Upload Appium log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-log
+          path: |
+            appium.log
+            frontend/wdio-logs
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: FTP server logs
+        if: failure()
+        run: docker compose -f docker/compose.yaml logs ftp
+
+      - name: Stop services
+        if: always()
+        run: |
+          pkill -f appium || true
+          pnpm ftp:down

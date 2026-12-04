@@ -30,7 +30,6 @@ export function installTauriMock(): void {
     connected: boolean;
     albums: Record<string, MockAlbum>;
   }
-  type Args = Record<string, unknown>;
 
   function seedState(): MockState {
     const album = (title: string, photos: string[]): MockAlbum => ({
@@ -93,7 +92,15 @@ export function installTauriMock(): void {
     };
   }
 
-  function handle(cmd: string, args: Args): unknown {
+  type InvokeOptions = { headers?: Record<string, string> };
+
+  function decodeHeader(value: string | null): string {
+    if (value === null) return '';
+    const bytes = Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+
+  function handle(cmd: string, args: unknown, options?: InvokeOptions): unknown {
     const state = loadState();
     const str = (key: string) => args[key] as string;
     const requireConnected = () => {
@@ -172,8 +179,14 @@ export function installTauriMock(): void {
         return `data:image/png;base64,${PIXEL_PNG}`;
       case 'upload_photo': {
         requireConnected();
-        const albumId = str('albumId');
-        const filename = str('filename');
+        // Same contract as the Rust command: raw body + base64 headers
+        const body = args as ArrayBuffer;
+        if (!(body instanceof ArrayBuffer) || body.byteLength === 0) {
+          throw 'empty image: nothing to upload';
+        }
+        const headers = new Headers(options?.headers);
+        const albumId = decodeHeader(headers.get('x-album-id'));
+        const filename = decodeHeader(headers.get('x-filename'));
         const album = requireAlbum(albumId);
         if (!album.photos.includes(filename)) album.photos.push(filename);
         saveState(state);
@@ -200,7 +213,8 @@ export function installTauriMock(): void {
   let nextCallbackId = 1;
 
   const internals = {
-    invoke: async (cmd: string, args: Args = {}) => handle(cmd, args),
+    invoke: async (cmd: string, args: unknown, options?: InvokeOptions) =>
+      handle(cmd, args ?? {}, options),
     transformCallback: (callback: (payload: unknown) => void) => {
       const id = nextCallbackId++;
       callbacks.set(id, callback);

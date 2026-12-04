@@ -26,4 +26,11 @@ defineProps<{ albums: Album[] }>();
   text-align: center;
   padding: 3rem;
 }
+@media (max-width: 720px) {
+  /* Two album cards per row on a phone */
+  .album-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 0.75rem;
+  }
+}
 </style>

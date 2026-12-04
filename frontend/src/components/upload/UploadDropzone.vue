@@ -80,4 +80,10 @@ p {
   font-size: 0.8rem;
   color: #666;
 }
+
+@media (max-width: 720px) {
+  .dropzone {
+    padding: 2rem 1rem;
+  }
+}
 </style>

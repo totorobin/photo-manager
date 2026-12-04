@@ -216,4 +216,25 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
   background: #333;
   margin: 0.3rem 0;
 }
+
+@media (max-width: 720px) {
+  .header {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    padding: 0.6rem 1rem;
+  }
+
+  .header-nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .status-badge {
+    max-width: 100%;
+  }
+
+  .menu {
+    min-width: min(240px, 90vw);
+  }
+}
 </style>

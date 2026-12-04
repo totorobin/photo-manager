@@ -183,4 +183,8 @@ input:focus {
   padding: 1rem;
   text-align: center;
 }
+
+.actions {
+  flex-wrap: wrap;
+}
 </style>

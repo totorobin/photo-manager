@@ -175,4 +175,22 @@ button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+.actions {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 480px) {
+  .row {
+    flex-direction: column;
+  }
+
+  .port {
+    width: 100%;
+  }
+
+  .actions button {
+    flex: 1 1 auto;
+  }
+}
 </style>

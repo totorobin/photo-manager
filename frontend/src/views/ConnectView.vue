@@ -278,4 +278,15 @@ button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+@media (max-width: 720px) {
+  .connect-view {
+    min-height: auto;
+    align-items: flex-start;
+  }
+
+  .connect-card {
+    padding: 1.25rem;
+  }
+}
 </style>

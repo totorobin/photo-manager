@@ -150,4 +150,9 @@ h2 {
   border-radius: 0.4rem;
   padding: 0.5rem 1rem;
 }
+
+.preview-header {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
 </style>

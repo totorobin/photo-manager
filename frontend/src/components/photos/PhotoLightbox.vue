@@ -110,4 +110,11 @@ watch(() => props.index, (v) => { current.value = v; });
 .btn-next:disabled {
   opacity: 0.3;
 }
+
+@media (max-width: 720px) {
+  /* Keep the close button below the status bar */
+  .btn-close {
+    top: calc(max(var(--safe-top), 1.5rem) + 0.5rem);
+  }
+}
 </style>

@@ -117,4 +117,14 @@ h2 {
   background: #1d4ed8;
   text-decoration: none;
 }
+
+.album-header {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+  .album-header h1 {
+    font-size: 1.25rem;
+  }
+}
 </style>

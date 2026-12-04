@@ -65,4 +65,38 @@ select,
 textarea {
   font: inherit;
 }
+
+/* Mobile: keep the content clear of the status bar and the navigation bar */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.app {
+  min-height: 100dvh;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+@media (max-width: 720px) {
+  /* Fallback when the WebView does not report the status bar inset: 24 dp, the standard Android bar */
+  .app {
+    padding-top: max(var(--safe-top), 1.5rem);
+  }
+
+  .app-main {
+    padding: 1rem;
+  }
+}
+
+/* Touch screens: larger tap targets */
+@media (pointer: coarse) {
+  button,
+  select,
+  input {
+    min-height: 2.75rem;
+  }
+}
 </style>

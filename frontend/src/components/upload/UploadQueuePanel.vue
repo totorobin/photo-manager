@@ -199,4 +199,15 @@ function statusIcon(status: UploadStatus): string {
   font-size: 0.8rem;
   padding: 0;
 }
+
+/* On a phone the queue spans the whole width, above the navigation bar */
+@media (max-width: 720px) {
+  .queue-panel {
+    left: 0;
+    right: 0;
+    width: auto;
+    bottom: var(--safe-bottom);
+    max-height: 45vh;
+  }
+}
 </style>

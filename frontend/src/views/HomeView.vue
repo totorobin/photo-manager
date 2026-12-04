@@ -69,4 +69,9 @@ h1 {
 .btn-primary:hover {
   background: #1d4ed8;
 }
+
+.home-header {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
 </style>

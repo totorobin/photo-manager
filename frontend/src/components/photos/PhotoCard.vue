@@ -143,4 +143,11 @@ watch(() => props.url, resolve);
 .btn-delete:hover {
   background: rgb(220, 38, 38);
 }
+
+/* No hover on touch screens: the actions must always be visible */
+@media (hover: none) {
+  .photo-overlay {
+    opacity: 1;
+  }
+}
 </style>

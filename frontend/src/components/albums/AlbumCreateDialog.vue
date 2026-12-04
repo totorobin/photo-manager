@@ -137,4 +137,9 @@ select {
   border-radius: 0.4rem;
   padding: 0.5rem 1rem;
 }
+
+/* Keeps the dialog away from the screen edges on a phone */
+.dialog-overlay {
+  padding: 1rem;
+}
 </style>

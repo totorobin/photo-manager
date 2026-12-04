@@ -17,7 +17,15 @@ Given('there is an active upload task', async ({ page }) => {
 Given('there is a completed upload task', async ({ page }) => {
   await selectTestImage(page, 'demo_1');
   await page.locator('[data-testid="start-upload-btn"]').click();
-  await expect(page.locator('.queue-badge.done')).toContainText('1 done');
+  // First upload: the WASM encoder loads now, which can be slow on a CI runner.
+  // Stop on the first outcome so a failure reports the app's own error message.
+  const done = page.locator('.queue-badge.done');
+  const failed = page.locator('.task-error');
+  await expect(done.or(failed)).toBeVisible({ timeout: 30000 });
+  if (await failed.count()) {
+    throw new Error(`upload failed in the app: ${await failed.first().innerText()}`);
+  }
+  await expect(done).toContainText('1 done');
 });
 
 When('I click the queue panel header', async ({ page }) => {

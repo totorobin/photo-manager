@@ -1,10 +1,13 @@
 import { invoke } from './client';
 import { listen } from '@tauri-apps/api/event';
 
-/** Header values must be ASCII: names are sent base64-encoded (UTF-8 bytes). */
-function encodeHeader(value: string): string {
+/** Base64 of the bytes, built in chunks so large images do not overflow the call stack. */
+function toBase64(bytes: Uint8Array): string {
+  const CHUNK = 0x8000;
   let binary = '';
-  for (const byte of new TextEncoder().encode(value)) binary += String.fromCharCode(byte);
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
+  }
   return btoa(binary);
 }
 
@@ -17,8 +20,7 @@ export async function uploadPhoto(
   // Never send (and create on the server) an empty file
   if (blob.size === 0) throw new Error(`Empty image, nothing to upload: ${filename}`);
 
-  // Raw body: the bytes are not converted to a JSON array
-  const buffer = await blob.arrayBuffer();
+  const data = toBase64(new Uint8Array(await blob.arrayBuffer()));
 
   let unlisten: (() => void) | null = null;
   if (onProgress) {
@@ -28,12 +30,7 @@ export async function uploadPhoto(
   }
 
   try {
-    const ftpPath = await invoke<string>('upload_photo', buffer, {
-      headers: {
-        'x-album-id': encodeHeader(albumId),
-        'x-filename': encodeHeader(filename),
-      },
-    });
+    const ftpPath = await invoke<string>('upload_photo', { albumId, filename, data });
     return ftpPath;
   } finally {
     unlisten?.();

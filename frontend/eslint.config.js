@@ -5,7 +5,17 @@ import pluginVue from 'eslint-plugin-vue';
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'node_modules/**', '.features-gen/**', 'test-results/**', 'playwright-report/**'],
+    ignores: [
+      'dist/**',
+      'node_modules/**',
+      '.features-gen/**',
+      'test-results/**',
+      'playwright-report/**',
+      'coverage/**',
+      'coverage-e2e/**',
+      'coverage-all/**',
+      'reports/**',
+    ],
   },
   js.configs.recommended,
   tseslint.configs.recommended,

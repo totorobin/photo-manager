@@ -25,7 +25,12 @@
       "Bash(/c/Windows/System32/wsl.exe -d Ubuntu -- bash -ic \"cd /mnt/c/Users/totor/WebstormProjects/photo-manager && pnpm --filter @photo-manager/frontend run test 2>&1\")",
       "Bash(/c/Windows/System32/wsl.exe -d Ubuntu -- bash -ic \"cd /mnt/c/Users/totor/WebstormProjects/photo-manager && pnpm install --no-frozen-lockfile 2>&1\")",
       "Bash(/c/Windows/System32/wsl.exe -d Ubuntu -- bash -ic \"cd /mnt/c/Users/totor/WebstormProjects/photo-manager && echo 'y' | pnpm install --no-frozen-lockfile 2>&1\")",
-      "Bash(/c/Windows/System32/wsl.exe -d Ubuntu -- bash -ic \"cd /mnt/c/Users/totor/WebstormProjects/photo-manager && echo 'y' | pnpm approve-builds 2>&1\")"
+      "Bash(/c/Windows/System32/wsl.exe -d Ubuntu -- bash -ic \"cd /mnt/c/Users/totor/WebstormProjects/photo-manager && echo 'y' | pnpm approve-builds 2>&1\")",
+      "Bash(timeout 300 pnpm run lint)",
+      "Bash(echo \"LINT=$?\")",
+      "Bash(timeout 300 pnpm run typecheck)",
+      "Bash(echo \"TC=$?\")",
+      "Bash(timeout 400 pnpm run test)"
     ]
   }
 }

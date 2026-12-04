@@ -31,6 +31,7 @@ export default defineConfig({
   webServer: {
     command: 'pnpm run dev',
     url: 'http://localhost:5173',
-    reuseExistingServer: !process.env.CI,
+    // A server started without E2E_COVERAGE cannot provide coverage: start a new one
+    reuseExistingServer: !process.env.CI && !process.env.E2E_COVERAGE,
   },
 });

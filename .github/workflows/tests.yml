@@ -74,6 +74,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      # Merged with the E2E and Rust coverage by the coverage job
+      - name: Upload unit coverage for the global report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage-unit
+          path: frontend/coverage/coverage-final.json
+          if-no-files-found: ignore
+          retention-days: 14
+
   # ─── End-to-end (Playwright, Tauri IPC mocked in Chromium) ──────────────────
   e2e:
     name: E2E (Playwright, mocked Tauri)
@@ -98,7 +108,9 @@ jobs:
       - name: Install Chromium for Playwright
         run: pnpm --filter @photo-manager/frontend exec playwright install --with-deps chromium
 
-      - name: E2E tests
+      - name: E2E tests (with coverage)
+        env:
+          E2E_COVERAGE: '1'
         run: pnpm test:e2e
 
       - name: E2E test report
@@ -110,6 +122,15 @@ jobs:
           path: frontend/reports/playwright-junit.xml
           reporter: java-junit
           fail-on-error: false
+
+      - name: Upload E2E coverage for the global report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage-e2e
+          path: frontend/coverage-e2e/raw
+          if-no-files-found: ignore
+          retention-days: 14
 
       # The HTML report (screenshots, traces) is kept for every run
       - name: Upload Playwright HTML report
@@ -265,3 +286,72 @@ jobs:
       - name: Coverage summary
         if: always()
         run: node frontend/scripts/coverage-summary.mjs frontend/reports/rust-coverage.json "Rust - couverture (src-tauri)"
+
+      - name: Upload Rust coverage for the global report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage-rust
+          path: frontend/reports/rust-coverage.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # ─── Global coverage: unit + E2E + Rust, merged into one report ─────────────
+  coverage:
+    name: Global coverage (unit + E2E + Rust)
+    needs: [unit, e2e, rust]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v5
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # A missing artifact (a job that failed early) only removes its part of the total
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: coverage-unit
+          path: unit-coverage
+
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: coverage-e2e
+          path: e2e-raw
+
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: coverage-rust
+          path: rust-coverage
+
+      # Fails when the global line coverage is under the threshold (10 %)
+      - name: Merge coverage and check the global threshold
+        run: |
+          args=()
+          [ -f unit-coverage/coverage-final.json ] && args+=(--unit unit-coverage/coverage-final.json)
+          [ -d e2e-raw ] && args+=(--e2e e2e-raw)
+          [ -f rust-coverage/rust-coverage.json ] && args+=(--rust rust-coverage/rust-coverage.json)
+          node frontend/scripts/coverage-merge.mjs --out coverage-global "${args[@]}" --threshold 10
+
+      - name: Upload global coverage report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage-global
+          path: coverage-global
+          if-no-files-found: ignore
+          retention-days: 14

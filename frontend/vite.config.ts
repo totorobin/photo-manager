@@ -1,9 +1,23 @@
 import { defineConfig } from 'vitest/config';
 import vue from '@vitejs/plugin-vue';
 import { resolve } from 'path';
+import istanbul from 'vite-plugin-istanbul';
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [
+    vue(),
+    // E2E coverage: the dev server instruments the app sources (see e2e/support/fixtures.ts)
+    ...(process.env.E2E_COVERAGE
+      ? [
+          istanbul({
+            include: 'src/**',
+            exclude: ['src/tests/**'],
+            extension: ['.ts', '.vue'],
+            requireEnv: false,
+          }),
+        ]
+      : []),
+  ],
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src'),
@@ -31,7 +45,8 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.{ts,vue}'],
       exclude: ['src/tests/**', 'src/**/*.d.ts'],
-      reporter: ['text', 'html', 'json-summary'],
+      // 'json' (coverage-final.json) is merged with the E2E coverage by scripts/coverage-merge.mjs
+      reporter: ['text', 'html', 'json-summary', 'json'],
       reportsDirectory: 'coverage',
       // Starting threshold, deliberately low: raise it as the coverage grows.
       // Below this value, `vitest run --coverage` fails and blocks the CI.

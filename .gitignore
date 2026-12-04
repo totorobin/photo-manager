@@ -15,3 +15,5 @@ frontend/test-results/
 frontend/playwright-report/
 frontend/reports/
 frontend/coverage/
+frontend/coverage-e2e/
+frontend/coverage-all/

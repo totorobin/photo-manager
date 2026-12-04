@@ -1,6 +1,6 @@
 import { Given, When, Then } from '@wdio/cucumber-framework';
 import { $, $$, browser, expect } from '@wdio/globals';
-import { FTP, TEST_PHOTO_NAME, testPhotoPath } from '../support/ftp.mjs';
+import { FTP, STORED_PHOTO_NAME, testPhotoPath } from '../support/ftp.mjs';
 
 const byTestId = (id) => $(`[data-testid="${id}"]`);
 
@@ -115,11 +115,11 @@ When('I upload the test photo to album {string}', async (id) => {
 });
 
 Then('the photo should be listed in the album', async () => {
-  await expect(await byTestId(`photo-card-${TEST_PHOTO_NAME}`)).toBeDisplayed();
+  await expect(await byTestId(`photo-card-${STORED_PHOTO_NAME}`)).toBeDisplayed();
 });
 
 When('I delete the test photo', async () => {
-  const card = await byTestId(`photo-card-${TEST_PHOTO_NAME}`);
+  const card = await byTestId(`photo-card-${STORED_PHOTO_NAME}`);
   await card.moveTo();
   await (await card.$('.btn-delete')).click();
   // The app asks for confirmation with a native dialog
@@ -127,5 +127,5 @@ When('I delete the test photo', async () => {
 });
 
 Then('the photo should not be listed in the album', async () => {
-  await expect(await byTestId(`photo-card-${TEST_PHOTO_NAME}`)).not.toBeExisting();
+  await expect(await byTestId(`photo-card-${STORED_PHOTO_NAME}`)).not.toBeExisting();
 });

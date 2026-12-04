@@ -18,7 +18,9 @@ export const FTP = {
 export const PIXEL_PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==';
 
+// The file sent (PNG) and the name the app stores it under (WebP, see the upload format)
 export const TEST_PHOTO_NAME = 'photo-manager-e2e.png';
+export const STORED_PHOTO_NAME = 'photo-manager-e2e.webp';
 
 export function testPhotoPath() {
   const file = path.join(os.tmpdir(), TEST_PHOTO_NAME);

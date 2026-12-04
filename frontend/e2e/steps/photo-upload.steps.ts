@@ -48,7 +48,8 @@ When('I set the photo format to {string}', async ({ page }, format: string) => {
 });
 
 Then('the last upload should be the WebP file {string}', async ({ page }, filename: string) => {
-  await expect.poll(() => lastUpload(page)).not.toBeNull();
+  // The first WebP encoding loads the WASM encoder: slower on a CI runner
+  await expect.poll(() => lastUpload(page), { timeout: 30000 }).not.toBeNull();
   const upload = await lastUpload(page);
   expect(upload?.filename).toBe(filename);
   // RIFF <size> WEBP: the container of a WebP file
@@ -57,7 +58,7 @@ Then('the last upload should be the WebP file {string}', async ({ page }, filena
 });
 
 Then('the last upload should be the unprocessed JPEG file {string}', async ({ page }, filename: string) => {
-  await expect.poll(() => lastUpload(page)).not.toBeNull();
+  await expect.poll(() => lastUpload(page), { timeout: 30000 }).not.toBeNull();
   const upload = await lastUpload(page);
   expect(upload?.filename).toBe(filename);
   // JPEG start-of-image marker: the bytes are the ones of the selected file

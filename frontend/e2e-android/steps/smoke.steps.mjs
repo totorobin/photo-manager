@@ -10,7 +10,9 @@ const byTestId = (id) => $(`[data-testid="${id}"]`);
 // The emulator reaches the host machine through 10.0.2.2
 const EMULATOR_FTP = { ...FTP, host: process.env.ANDROID_FTP_HOST ?? '10.0.2.2' };
 const PHOTO_NAME = 'smoke-android.png';
-const PHOTO_PATH_ON_FTP = `${FTP.root}/demo_2/${PHOTO_NAME}`;
+// The app stores the photo as WebP
+const STORED_NAME = 'smoke-android.webp';
+const PHOTO_PATH_ON_FTP = `${FTP.root}/demo_2/${STORED_NAME}`;
 
 Given('the Android app is started', async () => {
   await (await byTestId('ftp-host')).waitForDisplayed({ timeout: 120000 });

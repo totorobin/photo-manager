@@ -10,6 +10,8 @@ const testDir = defineBddConfig({
 export default defineConfig({
   testDir,
   timeout: 30000,
+  // Assertions wait longer on a slow CI runner (coverage instrumentation, first WASM load)
+  expect: { timeout: 15000 },
   reporter: [
     ['list'],
     ['html', { outputFolder: 'playwright-report', open: 'never' }],

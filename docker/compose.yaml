@@ -1,0 +1,17 @@
+# Serveur FTP de test pour les tests desktop (WebdriverIO).
+# Démarrage : pnpm ftp:up   Arrêt : pnpm ftp:down
+# Connexion depuis l'application : hôte 127.0.0.1, port 2121, user www-data,
+# mot de passe ftppass, racine /var/www/html/photos
+services:
+  ftp:
+    build: ./ftp
+    image: photo-manager-ftp-test
+    container_name: photo-manager-ftp
+    ports:
+      - "2121:21"
+      - "30000-30009:30000-30009"
+    environment:
+      FTP_PASSWORD: ${FTP_PASSWORD:-ftppass}
+      FTP_PUBLIC_HOST: ${FTP_PUBLIC_HOST:-127.0.0.1}
+      FTP_MAX_CLIENTS_PER_HOST: ${FTP_MAX_CLIENTS_PER_HOST:-5}
+    restart: unless-stopped

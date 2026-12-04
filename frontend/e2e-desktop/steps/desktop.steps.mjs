@@ -1,0 +1,102 @@
+import { Given, When, Then } from '@wdio/cucumber-framework';
+import { $, browser, expect } from '@wdio/globals';
+import { FTP, TEST_PHOTO_NAME, testPhotoPath } from '../support/ftp.mjs';
+
+const byTestId = (id) => $(`[data-testid="${id}"]`);
+
+async function fillConnectionForm({ host, port, user, password, root }) {
+  await (await byTestId('ftp-host')).setValue(host);
+  await (await byTestId('ftp-port')).setValue(port);
+  await (await byTestId('ftp-user')).setValue(user);
+  await (await byTestId('ftp-password')).setValue(password);
+  await (await byTestId('ftp-root')).setValue(root);
+}
+
+async function connectWith(creds) {
+  await fillConnectionForm(creds);
+  await (await byTestId('connect-submit')).click();
+}
+
+Given('the desktop app is started', async () => {
+  // Each scenario starts from an empty saved-server list
+  await (await $('body')).waitForExist({ timeout: 30000 });
+  await browser.execute(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+  await browser.refresh();
+  await (await byTestId('ftp-host')).waitForDisplayed({ timeout: 30000 });
+});
+
+Given('I am connected to the FTP server', async () => {
+  await connectWith(FTP);
+  await (await byTestId('album-list')).waitForDisplayed({ timeout: 30000 });
+});
+
+When('I connect with the valid FTP credentials', async () => {
+  await connectWith(FTP);
+});
+
+When('I connect with password {string}', async (password) => {
+  await connectWith({ ...FTP, password });
+});
+
+Then('I should see the error {string}', async (text) => {
+  await expect(await byTestId('connect-error')).toHaveTextContaining(text);
+});
+
+Then('I should see album {string}', async (id) => {
+  await expect(await byTestId(`album-card-${id}`)).toBeDisplayed();
+});
+
+When('I open album {string}', async (id) => {
+  await (await byTestId(`album-card-${id}`)).click();
+  await (await byTestId('album-title')).waitForDisplayed({ timeout: 30000 });
+});
+
+When('I change the album title to {string}', async (title) => {
+  await (await byTestId('info-title')).setValue(title);
+});
+
+When('I save the album info', async () => {
+  await (await byTestId('save-btn')).click();
+});
+
+Then('I should see the save confirmation', async () => {
+  await expect(await byTestId('save-success')).toBeDisplayed();
+});
+
+When('I create an album named {string} with title {string}', async (name, title) => {
+  await (await byTestId('create-album-btn')).click();
+  await (await byTestId('album-name-input')).setValue(name);
+  await (await byTestId('album-title-input')).setValue(title);
+  await (await $('//button[normalize-space()="Create"]')).click();
+});
+
+When('I upload the test photo to album {string}', async (id) => {
+  await (await byTestId(`album-card-${id}`)).click();
+  await (await byTestId('upload-btn')).click();
+  // Native file pickers cannot be driven: the hidden file input receives the path directly
+  await (await $('input[type="file"]')).addValue(testPhotoPath());
+  await (await byTestId('start-upload-btn')).click();
+  await expect(await $('.queue-badge.done')).toHaveTextContaining('1 done');
+  // The photo grid lives on the album page
+  await (await $('.back-link')).click();
+  await (await byTestId('photo-grid')).waitForDisplayed({ timeout: 30000 });
+});
+
+Then('the photo should be listed in the album', async () => {
+  await expect(await byTestId(`photo-card-${TEST_PHOTO_NAME}`)).toBeDisplayed();
+});
+
+When('I delete the test photo', async () => {
+  const card = await byTestId(`photo-card-${TEST_PHOTO_NAME}`);
+  await card.moveTo();
+  await (await card.$('.btn-delete')).click();
+  // The app asks for confirmation with a native dialog
+  await browser.acceptAlert();
+});
+
+Then('the photo should not be listed in the album', async () => {
+  await expect(await byTestId(`photo-card-${TEST_PHOTO_NAME}`)).not.toBeExisting();
+});

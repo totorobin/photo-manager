@@ -38,7 +38,7 @@ export function useUploadQueue() {
       console.log('[UploadQueue] Upload done:', filename);
       queue.updateTask(task.id, { status: 'done', progress: 100 });
       await albumsStore.refresh();
-    } catch (err: any) {
+    } catch (err) {
       console.error('[UploadQueue] Error on task', task.id, ':', err);
       queue.updateTask(task.id, { status: 'error', error: errorMessage(err) });
     } finally {

@@ -40,7 +40,7 @@ import type { ResizeOptions } from '@/types';
 const props = defineProps<{ modelValue: ResizeOptions }>();
 const emit = defineEmits<{ 'update:modelValue': [v: ResizeOptions] }>();
 
-function update(key: keyof ResizeOptions, value: any) {
+function update(key: keyof ResizeOptions, value: ResizeOptions[keyof ResizeOptions]) {
   emit('update:modelValue', { ...props.modelValue, [key]: value });
 }
 </script>

@@ -1,0 +1,27 @@
+# Configuration ProFTPD de test (les __VARIABLES__ sont remplacées par entrypoint.sh)
+ServerName              "Photo Manager test FTP"
+ServerType              standalone
+DefaultServer           on
+Port                    21
+UseIPv6                 off
+Umask                   022
+MaxInstances            30
+User                    proftpd
+Group                   nogroup
+
+# Comme la prod : un même client ne peut ouvrir qu'un nombre limité de connexions
+MaxClientsPerHost       __MAX_CLIENTS_PER_HOST__
+
+# Le compte www-data a un shell nologin : il doit pouvoir se connecter quand même
+RequireValidShell       off
+AuthOrder               mod_auth_unix.c
+
+# Écriture autorisée (import et suppression de photos)
+AllowOverwrite          on
+
+# Mode passif : plage de ports fixe, publiée sur le port mappé de l'hôte
+PassivePorts            30000 30009
+MasqueradeAddress       __PUBLIC_HOST__
+
+SystemLog               /var/log/proftpd/proftpd.log
+TransferLog             /var/log/proftpd/xferlog

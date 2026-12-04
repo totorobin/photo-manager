@@ -8,3 +8,8 @@ dist/
 src-tauri/target/
 src-tauri/gen/android/
 src-tauri/gen/apple/
+
+# Tests (Playwright / bddgen / WebdriverIO)
+frontend/.features-gen/
+frontend/test-results/
+frontend/playwright-report/

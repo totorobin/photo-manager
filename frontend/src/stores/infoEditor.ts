@@ -27,7 +27,7 @@ export const useInfoEditorStore = defineStore('infoEditor', () => {
       const { raw: _raw, ...rest } = info;
       fields.value = { ...rest };
       original.value = { ...rest };
-    } catch (err: any) {
+    } catch (err) {
       error.value = errorMessage(err);
     } finally {
       loading.value = false;
@@ -41,7 +41,7 @@ export const useInfoEditorStore = defineStore('infoEditor', () => {
     try {
       await saveInfo(albumId.value, fields.value);
       original.value = { ...fields.value };
-    } catch (err: any) {
+    } catch (err) {
       error.value = errorMessage(err);
       throw err;
     } finally {

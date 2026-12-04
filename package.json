@@ -8,10 +8,12 @@
     "build:android": "pnpm tauri android build",
     "build:android:debug": "pnpm tauri android build --debug",
     "android:dev": "pnpm tauri android dev",
-    "test": "pnpm --filter @photo-manager/tests run test",
-    "test:ui": "pnpm --filter @photo-manager/tests run test:ui",
     "typecheck": "pnpm --filter @photo-manager/frontend run typecheck",
-    "lint": "eslint . --ext .ts,.vue"
+    "test:unit": "pnpm --filter @photo-manager/frontend run test",
+    "test:e2e": "pnpm --filter @photo-manager/frontend run test:e2e",
+    "test:desktop": "pnpm --filter @photo-manager/frontend run test:desktop",
+    "ftp:up": "docker compose -f docker/compose.yaml up -d --build",
+    "ftp:down": "docker compose -f docker/compose.yaml down"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.0"

@@ -53,7 +53,7 @@ async function handleSubmit() {
       parentId: form.parentId || undefined,
     });
     emit('created', albumId);
-  } catch (err: any) {
+  } catch (err) {
     error.value = errorMessage(err);
   } finally {
     loading.value = false;

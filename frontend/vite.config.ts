@@ -23,6 +23,7 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     globals: true,
+    include: ['src/**/*.test.ts'],
     alias: {
       '@': new URL('./src', import.meta.url).pathname,
     },

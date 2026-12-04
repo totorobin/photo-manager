@@ -73,7 +73,9 @@ async function handleSave() {
     await albumsStore.refresh();
     savedMsg.value = 'Saved successfully';
     setTimeout(() => { savedMsg.value = null; }, 3000);
-  } catch {}
+  } catch {
+    // The store already exposes the error (store.error)
+  }
 }
 
 function onSelectThumb(name: string) {

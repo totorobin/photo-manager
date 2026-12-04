@@ -1,7 +1,8 @@
 packages:
   - frontend
-  - tests
 
-ignoredBuiltDependencies:
-  - esbuild
-  - vue-demi
+allowBuilds:
+  edgedriver: false
+  esbuild: false
+  geckodriver: false
+  vue-demi: false

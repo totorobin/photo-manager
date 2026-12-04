@@ -39,7 +39,7 @@ export const useAlbumsStore = defineStore('albums', () => {
     error.value = null;
     try {
       albums.value = await fetchAlbums();
-    } catch (err: any) {
+    } catch (err) {
       error.value = errorMessage(err);
     } finally {
       loading.value = false;

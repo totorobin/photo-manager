@@ -123,7 +123,7 @@ async function compress() {
     progress.value = 100;
     done.value = true;
     emit('done', newName);
-  } catch (err: any) {
+  } catch (err) {
     errorMsg.value = errorMessage(err, 'Erreur inconnue');
   } finally {
     compressing.value = false;

@@ -4,6 +4,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type { FtpConfig, SavedServer } from '@/types';
 import { usePhotoUrl } from '@/composables/usePhotoUrl';
 import { useAlbumsStore } from '@/stores/albums';
+import { errorMessage } from '@/utils/errors';
 
 const SERVERS_KEY = 'photo-manager-servers';
 const LAST_SERVER_KEY = 'photo-manager-last-server';
@@ -67,7 +68,9 @@ export const useConnectionStore = defineStore('connection', () => {
           servers.value.push(s);
           lastServerId.value ??= s.id;
         }
-      } catch {}
+      } catch {
+        // Unreadable legacy data: ignore it
+      }
       localStorage.removeItem(LEGACY_KEY);
       persist();
     }
@@ -154,8 +157,8 @@ export const useConnectionStore = defineStore('connection', () => {
         persist();
       }
       return true;
-    } catch (err: any) {
-      error.value = typeof err === 'string' ? err : err?.message ?? 'Connection failed';
+    } catch (err) {
+      error.value = errorMessage(err, 'Connection failed');
       // A failed attempt leaves the backend with the previous creds (if any)
       return false;
     } finally {
@@ -179,7 +182,9 @@ export const useConnectionStore = defineStore('connection', () => {
   async function disconnect() {
     try {
       await invoke('ftp_disconnect');
-    } catch {}
+    } catch {
+      // Already disconnected on the Rust side: nothing to do
+    }
     isConnected.value = false;
     activeServerId.value = null;
     lastServerId.value = null; // explicit disconnect: no auto-reconnect next launch

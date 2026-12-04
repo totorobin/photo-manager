@@ -13,3 +13,5 @@ src-tauri/gen/apple/
 frontend/.features-gen/
 frontend/test-results/
 frontend/playwright-report/
+frontend/reports/
+frontend/coverage/

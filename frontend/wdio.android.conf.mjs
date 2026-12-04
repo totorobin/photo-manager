@@ -30,7 +30,10 @@ export const config = {
     },
   ],
   logLevel: 'warn',
-  reporters: ['spec'],
+  reporters: [
+    'spec',
+    ['junit', { outputDir: 'reports', outputFileFormat: () => 'wdio-android.xml' }],
+  ],
   framework: 'cucumber',
   cucumberOpts: {
     require: ['./e2e-android/steps/**/*.mjs'],

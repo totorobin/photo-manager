@@ -47,7 +47,9 @@ When('I connect with password {string}', async (password) => {
 });
 
 Then('I should see the error {string}', async (text) => {
-  await expect(await byTestId('connect-error')).toHaveTextContaining(text);
+  const error = await byTestId('connect-error');
+  await error.waitForDisplayed({ timeout: 30000 });
+  expect(await error.getText()).toContain(text);
 });
 
 Then('I should see album {string}', async (id) => {
@@ -84,7 +86,16 @@ When('I upload the test photo to album {string}', async (id) => {
   // Native file pickers cannot be driven: the hidden file input receives the path directly
   await (await $('input[type="file"]')).addValue(testPhotoPath());
   await (await byTestId('start-upload-btn')).click();
-  await expect(await $('.queue-badge.done')).toHaveTextContaining('1 done');
+  await browser.waitUntil(
+    async () => {
+      const badge = await $('.queue-badge.done');
+      return (await badge.isExisting()) && (await badge.getText()).includes('1 done');
+    },
+    {
+      timeout: 60000,
+      timeoutMsg: 'the upload did not finish',
+    }
+  );
   // The photo grid lives on the album page
   await (await $('.back-link')).click();
   await (await byTestId('photo-grid')).waitForDisplayed({ timeout: 30000 });

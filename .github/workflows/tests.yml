@@ -6,8 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# checks: write publishes the per-test results (check runs)
 permissions:
   contents: read
+  checks: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -18,7 +20,7 @@ env:
   NODE_VERSION: 22
 
 jobs:
-  # ─── Typecheck, lint, unit tests ────────────────────────────────────────────
+  # ─── Typecheck, lint, unit tests + coverage ─────────────────────────────────
   unit:
     name: Typecheck, lint and unit tests
     runs-on: ubuntu-latest
@@ -45,8 +47,32 @@ jobs:
       - name: Lint
         run: pnpm --filter @photo-manager/frontend run lint
 
-      - name: Unit tests
+      # Fails if line coverage drops below the threshold set in frontend/vite.config.ts
+      - name: Unit tests with coverage
         run: pnpm test:unit
+
+      - name: Unit test report
+        if: always()
+        continue-on-error: true
+        uses: dorny/test-reporter@v2
+        with:
+          name: Unit tests (Vitest)
+          path: frontend/reports/vitest-junit.xml
+          reporter: java-junit
+          fail-on-error: false
+
+      - name: Coverage summary
+        if: always()
+        run: node frontend/scripts/coverage-summary.mjs frontend/coverage/coverage-summary.json "Frontend - couverture unitaire"
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-frontend
+          path: frontend/coverage
+          if-no-files-found: ignore
+          retention-days: 14
 
   # ─── End-to-end (Playwright, Tauri IPC mocked in Chromium) ──────────────────
   e2e:
@@ -75,8 +101,19 @@ jobs:
       - name: E2E tests
         run: pnpm test:e2e
 
-      - name: Upload Playwright report
-        if: failure()
+      - name: E2E test report
+        if: always()
+        continue-on-error: true
+        uses: dorny/test-reporter@v2
+        with:
+          name: E2E (Playwright)
+          path: frontend/reports/playwright-junit.xml
+          reporter: java-junit
+          fail-on-error: false
+
+      # The HTML report (screenshots, traces) is kept for every run
+      - name: Upload Playwright HTML report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
@@ -84,7 +121,7 @@ jobs:
             frontend/playwright-report
             frontend/test-results
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 14
 
   # ─── Desktop (WebdriverIO on the real Tauri binary, real FTP server) ────────
   desktop:
@@ -141,6 +178,16 @@ jobs:
       - name: Desktop tests
         run: xvfb-run --auto-servernum pnpm test:desktop
 
+      - name: Desktop test report
+        if: always()
+        continue-on-error: true
+        uses: dorny/test-reporter@v2
+        with:
+          name: Desktop (WebdriverIO)
+          path: frontend/reports/wdio-desktop.xml
+          reporter: java-junit
+          fail-on-error: false
+
       - name: FTP server logs
         if: failure()
         run: docker compose -f docker/compose.yaml logs ftp
@@ -148,3 +195,64 @@ jobs:
       - name: Stop FTP test server
         if: always()
         run: pnpm ftp:down
+
+  # ─── Rust tests and coverage (cargo-llvm-cov) ───────────────────────────────
+  rust:
+    name: Rust tests and coverage
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            patchelf \
+            file
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: rust-coverage
+
+      # tauri::generate_context! needs the built frontend (frontendDist)
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build frontend
+        run: pnpm --filter @photo-manager/frontend run build
+
+      # Runs the Rust tests; fails if line coverage drops below 10 %
+      - name: Rust tests with coverage
+        run: >
+          mkdir -p frontend/reports &&
+          cargo llvm-cov --manifest-path src-tauri/Cargo.toml
+          --json --summary-only --output-path frontend/reports/rust-coverage.json
+          --fail-under-lines 10
+
+      - name: Coverage summary
+        if: always()
+        run: node frontend/scripts/coverage-summary.mjs frontend/reports/rust-coverage.json "Rust - couverture (src-tauri)"

@@ -10,6 +10,11 @@ const testDir = defineBddConfig({
 export default defineConfig({
   testDir,
   timeout: 30000,
+  reporter: [
+    ['list'],
+    ['html', { outputFolder: 'playwright-report', open: 'never' }],
+    ['junit', { outputFile: 'reports/playwright-junit.xml' }],
+  ],
   use: {
     baseURL: 'http://localhost:5173',
     // PLAYWRIGHT_CHANNEL=chrome runs the scenarios with an installed Google Chrome

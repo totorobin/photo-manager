@@ -71,6 +71,12 @@ Le workflow `.github/workflows/tests.yml` s'exécute à chaque push et à chaque
 | `desktop` | WebdriverIO sur le binaire Tauri, avec le serveur FTP de test (Docker) |
 | `android-smoke` | **Manuel uniquement** (onglet Actions, « Run workflow ») : APK debug sur émulateur Android, Appium, smoke test |
 
+### Rapports
+
+- **Par test** : chaque job publie ses résultats en check GitHub (onglet *Checks* du run et de la PR).
+- **Couverture** : résumé dans la page du run (frontend : Vitest ; Rust : `cargo llvm-cov`). Le seuil est de **10 %** de lignes ; il est fixé dans `frontend/vite.config.ts` et dans le job `rust` de `tests.yml`. En dessous, le job échoue.
+- **Rapports HTML** : Playwright (captures, traces) et couverture frontend sont disponibles en artefacts du run.
+
 ## Documentation
 
 La documentation complète d'utilisation (connexion, organisation des albums, import, dépannage,

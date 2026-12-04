@@ -48,7 +48,10 @@ export const config = {
     },
   ],
   logLevel: 'warn',
-  reporters: ['spec'],
+  reporters: [
+    'spec',
+    ['junit', { outputDir: 'reports', outputFileFormat: () => 'wdio-desktop.xml' }],
+  ],
   framework: 'cucumber',
   cucumberOpts: {
     require: ['./e2e-desktop/steps/**/*.mjs'],

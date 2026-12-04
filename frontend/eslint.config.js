@@ -39,6 +39,7 @@ export default tseslint.config(
       'e2e/**/*.ts',
       'e2e-desktop/**/*.mjs',
       'e2e-android/**/*.mjs',
+      'scripts/**/*.mjs',
     ],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },

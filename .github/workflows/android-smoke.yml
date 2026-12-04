@@ -113,7 +113,7 @@ jobs:
 
       - name: Start Appium server
         run: |
-          nohup pnpm --filter @photo-manager/frontend exec appium --log-level warn > appium.log 2>&1 &
+          nohup pnpm --filter @photo-manager/frontend exec appium --log-level info --allow-insecure chromedriver_autodownload > appium.log 2>&1 &
           timeout 60 bash -c 'until (echo > /dev/tcp/127.0.0.1/4723) 2>/dev/null; do sleep 2; done'
 
       - name: Run smoke test on emulator

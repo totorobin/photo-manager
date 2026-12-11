@@ -9,7 +9,9 @@ import type { ResizeOptions } from '../types';
 
 // The encoder's glue code looks for its .wasm next to itself, which the dev server does not
 // serve: the files are given by their Vite URLs instead. encode() then uses this instance.
-initWebpEncoder({ locateFile: (file: string) => (file.includes('simd') ? simdWasmUrl : wasmUrl) });
+// Awaited before the first encode(): if encode() runs first, it starts its own instance
+// without these URLs, and the dev server answers the .wasm request with index.html.
+const encoderReady = initWebpEncoder({ locateFile: (file: string) => (file.includes('simd') ? simdWasmUrl : wasmUrl) });
 
 /** Strength of the sharpening applied to the final size (0 = none). */
 const SHARPEN_AMOUNT = 0.4;
@@ -52,6 +54,7 @@ async function resize(buffer: ArrayBuffer, mimeType: string, options: ResizeOpti
 
   // libwebp compiled to WebAssembly: the same output in every WebView, unlike canvas.toBlob
   // (WebKitGTK on Linux cannot encode WebP)
+  await encoderReady;
   const webp = new Uint8Array(await encode(sharpenedPixels(canvas), { quality: Math.round(options.quality * 100) }));
 
   const source = extractExif(new Uint8Array(buffer));

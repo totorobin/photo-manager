@@ -17,3 +17,8 @@ export async function createAlbum(payload: {
   });
   return { albumId };
 }
+
+/** Deletes the album folder with everything in it, sub-albums included. */
+export async function deleteAlbum(albumId: string): Promise<void> {
+  await invoke('delete_album', { albumId });
+}

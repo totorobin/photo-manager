@@ -20,3 +20,10 @@ Feature: Album Browser
   Scenario: Sub-albums appear above photos
     When I click on the first album card
     Then the page should load successfully
+
+  Scenario: Deleting an album removes it and its sub-albums from the list
+    Given I am viewing album "demo_1"
+    When I delete the album
+    Then I should be on the home page
+    And the album card "demo_1" should not be listed
+    And the album card "demo_2" should be listed

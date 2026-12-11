@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import { fetchAlbums } from '@/api/albums';
+import { deleteAlbum, fetchAlbums } from '@/api/albums';
 import type { Album } from '@/types';
 import { compareAlbums } from '@/utils/albumSort';
 import { errorMessage } from '@/utils/errors';
@@ -46,6 +46,15 @@ export const useAlbumsStore = defineStore('albums', () => {
     }
   }
 
+  /** Deletes the album, then reloads the list: a failed deletion can still have removed part of it. */
+  async function removeAlbum(id: string) {
+    try {
+      await deleteAlbum(id);
+    } finally {
+      await refresh();
+    }
+  }
+
   function reset() {
     albums.value = [];
     error.value = null;
@@ -55,5 +64,5 @@ export const useAlbumsStore = defineStore('albums', () => {
     return albumMap.value.get(id);
   }
 
-  return { albums, loading, error, rootAlbums, albumMap, childAlbums, descendantAlbums, refresh, reset, getAlbum };
+  return { albums, loading, error, rootAlbums, albumMap, childAlbums, descendantAlbums, refresh, removeAlbum, reset, getAlbum };
 });

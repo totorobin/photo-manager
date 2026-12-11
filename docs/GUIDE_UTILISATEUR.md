@@ -267,6 +267,10 @@ rafraîchit la liste.
 > Si un dossier de même nom existe déjà, la création **réécrit** son `_info.md` (le titre est
 > remplacé). Les photos déjà présentes ne sont pas supprimées.
 
+Pour supprimer un album, ouvrez-le et cliquez sur **Delete album** dans son en-tête. Après
+confirmation, le dossier est effacé du serveur **avec toutes ses photos, ses miniatures et ses
+sous-albums**. Cette suppression est définitive.
+
 ---
 
 ## 7. Modifier les informations d'un album

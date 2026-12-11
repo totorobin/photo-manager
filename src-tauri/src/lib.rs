@@ -3,7 +3,7 @@ mod ftp;
 mod state;
 
 use commands::{
-    albums::{create_album, list_albums},
+    albums::{create_album, delete_album, list_albums},
     connection::{ftp_connect, ftp_disconnect, ftp_status},
     info::{get_info, save_info},
     photos::{delete_photo, read_photo},
@@ -21,6 +21,7 @@ pub fn run() {
             ftp_disconnect,
             list_albums,
             create_album,
+            delete_album,
             read_photo,
             delete_photo,
             get_info,

@@ -192,6 +192,17 @@ export function installTauriMock(): void {
         saveState(state);
         return null;
       }
+      case 'delete_album': {
+        requireConnected();
+        const albumId = str('albumId');
+        requireAlbum(albumId);
+        // Like the Rust side: the folder goes with everything nested under it
+        for (const id of Object.keys(state.albums)) {
+          if (id === albumId || id.startsWith(`${albumId}/`)) delete state.albums[id];
+        }
+        saveState(state);
+        return null;
+      }
       // Event plugin: listeners are accepted but never fired
       case 'plugin:event|listen':
         return 1;

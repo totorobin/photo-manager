@@ -8,7 +8,7 @@
       </div>
       <div class="field">
         <label>Date</label>
-        <input v-model="store.fields.date" placeholder="20 Juin 2020" data-testid="info-date" />
+        <DatePicker v-model="store.fields.date" />
       </div>
       <div class="field">
         <label>Author</label>
@@ -54,6 +54,7 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useInfoEditorStore } from '@/stores/infoEditor';
 import { useAlbumsStore } from '@/stores/albums';
 import ThumbnailPicker from './ThumbnailPicker.vue';
+import DatePicker from './DatePicker.vue';
 
 const props = defineProps<{ albumId: string }>();
 const store = useInfoEditorStore();

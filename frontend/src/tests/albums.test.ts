@@ -79,6 +79,39 @@ describe('albums store', () => {
     expect(store.getAlbum('inconnu')).toBeUndefined();
   });
 
+  it('removeAlbum deletes the album and its sub-albums, then reloads the list', async () => {
+    const deleted: unknown[] = [];
+    let current = ALBUMS;
+    mockIPC((cmd, args) => {
+      if (cmd === 'delete_album') {
+        deleted.push(args);
+        current = ALBUMS.filter((a) => a.id !== 'demo_1' && !a.id.startsWith('demo_1/'));
+        return null;
+      }
+      return current;
+    });
+    const store = useAlbumsStore();
+    await store.refresh();
+
+    await store.removeAlbum('demo_1');
+
+    expect(deleted).toEqual([{ albumId: 'demo_1' }]);
+    expect(store.albums.map((a) => a.id)).toEqual(['demo_2']);
+  });
+
+  it('removeAlbum reloads the list and rethrows when the deletion fails', async () => {
+    const commands: string[] = [];
+    mockIPC((cmd) => {
+      commands.push(cmd);
+      if (cmd === 'delete_album') throw 'FTP delete failed: 550';
+      return ALBUMS;
+    });
+    const store = useAlbumsStore();
+
+    await expect(store.removeAlbum('demo_1')).rejects.toBe('FTP delete failed: 550');
+    expect(commands).toEqual(['delete_album', 'list_albums']);
+  });
+
   it('reset empties the store', async () => {
     mockIPC(() => ALBUMS);
     const store = useAlbumsStore();

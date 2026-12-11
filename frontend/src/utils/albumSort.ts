@@ -1,11 +1,31 @@
 import type { Album } from '@/types';
+import { SEASON_FIRST_MONTH, parseDate } from '@/utils/dateFormat';
+
+/** Score of a date: year, month and day packed as YYYYMMDD. Missing parts count as 0 (day) or mid-year (month). */
+function score(year: number, month: number, day: number): number {
+  return year * 10000 + month * 100 + day;
+}
 
 /**
- * Same scoring as the website (photos/src/utils.ts): year * 100 + month,
- * month read from French month/season names, mid-year by default, 0 without year.
+ * Scores a date for sorting. Picker formats (YYYY-MM-DD, YYYY-MM, YYYY, YYYY-MM-X) are read from their parts;
+ * French texts ("20 Juin 2020", "Printemps 2020") are read from their month, season and leading day names.
  */
 export function parseDateScore(date: string | null | undefined): number {
   if (!date) return 0;
+  const parsed = parseDate(date);
+  if (parsed) {
+    switch (parsed.kind) {
+      case 'day':
+        return score(parsed.year, parsed.month, parsed.day);
+      case 'month':
+        return score(parsed.year, parsed.month, 0);
+      case 'season':
+        return score(parsed.year, SEASON_FIRST_MONTH[parsed.season], 0);
+      case 'year':
+        return score(parsed.year, 6, 0);
+    }
+  }
+
   const d = date.toLowerCase();
   let year = 0;
   const ym = d.match(/(\d{4})/);
@@ -19,7 +39,10 @@ export function parseDateScore(date: string | null | undefined): number {
   for (const [key, val] of Object.entries(months)) {
     if (d.includes(key)) { month = val; break; }
   }
-  return year * 100 + month;
+  // Leading day of a French date, e.g. "20" in "20 juin 2020"; the year is never a day here.
+  const dm = d.match(/(?:^|\s)(\d{1,2})\s+[a-zàâäéèêëîïôöùûüç]/);
+  const day = dm ? parseInt(dm[1]) : 0;
+  return score(year, month, day);
 }
 
 /** Most recent first; ties keep folder name order (like the website's scandir order). */

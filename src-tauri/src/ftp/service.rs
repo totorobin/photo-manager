@@ -365,15 +365,28 @@ pub async fn upload_photo(
 ) -> Result<String, String> {
     let path = format!("{}/{}", album_id, filename);
     let ftp_path = format!("{}/{}", album_id, filename);
+    let expected = data.len() as u64;
     with_ftp(creds, move |ftp| {
         let path = path.clone();
         let data = data.clone();
         Box::pin(async move {
             let mut reader = data.as_slice();
-            ftp.put_file(&path, &mut reader)
+            let copied = ftp
+                .put_file(&path, &mut reader)
                 .await
-                .map(|_| ())
-                .map_err(|e| format!("FTP upload failed: {e}"))
+                .map_err(|e| format!("FTP upload failed: {e}"))?;
+            // The server must report the size that was sent, otherwise the file is incomplete
+            let stored = ftp
+                .size(path.as_str())
+                .await
+                .map_err(|e| format!("FTP size check failed: {e}"))?;
+            eprintln!("[upload] {path}: {expected} bytes sent, {copied} copied, {stored} stored");
+            if copied as u64 != expected || stored as u64 != expected {
+                return Err(format!(
+                    "FTP upload incomplete for {path}: {expected} bytes sent, {copied} copied, {stored} stored"
+                ));
+            }
+            Ok(())
         })
     })
     .await?;
@@ -424,6 +437,49 @@ pub async fn delete_photo(
         })
     })
     .await
+}
+
+/// Removes an album folder with everything in it: photos, thumbs, _info.md and sub-albums.
+pub async fn delete_album(creds: &FtpCredentials, album_id: &str) -> Result<(), String> {
+    check_album_path(album_id)?;
+    let album_id = album_id.to_string();
+    with_ftp(creds, move |ftp| {
+        let album_id = album_id.clone();
+        Box::pin(async move { remove_tree(ftp, &album_id, 0).await })
+    })
+    .await
+}
+
+/// Refuses any path that is not a plain album id: removing the root would delete every album.
+fn check_album_path(album_id: &str) -> Result<(), String> {
+    let plain = album_id
+        .split('/')
+        .all(|part| !part.is_empty() && part != "." && part != "..");
+    if plain {
+        Ok(())
+    } else {
+        Err(format!("Invalid album id: '{album_id}'"))
+    }
+}
+
+/// FTP only removes empty folders, so each folder is emptied before it is removed.
+async fn remove_tree(ftp: &mut AsyncFtpStream, path: &str, depth: usize) -> Result<(), String> {
+    if depth > MAX_ALBUM_DEPTH {
+        return Err(format!("FTP delete '{}': folders nested too deeply", path));
+    }
+    for entry in list_entries(ftp, path).await? {
+        let child = format!("{}/{}", path, entry.name());
+        if entry.is_directory() {
+            Box::pin(remove_tree(ftp, &child, depth + 1)).await?;
+        } else {
+            ftp.rm(&child)
+                .await
+                .map_err(|e| format!("FTP delete '{}' failed: {e}", child))?;
+        }
+    }
+    ftp.rmdir(path)
+        .await
+        .map_err(|e| format!("FTP delete folder '{}' failed: {e}", path))
 }
 
 /// Id of a new album: `parent/name`, or `name` at the root.
@@ -648,6 +704,16 @@ mod pure_tests {
         let (cover, cover_thumb) = resolve_thumbnail("a", "missing.jpg", &[], &[], &[], &[]);
         assert_eq!(cover, None);
         assert_eq!(cover_thumb, None);
+    }
+
+    #[test]
+    fn only_plain_album_paths_can_be_deleted() {
+        assert!(check_album_path("demo_1").is_ok());
+        assert!(check_album_path("demo_1/voyage").is_ok());
+        // Anything else could reach the root or leave the photos folder
+        for bad in ["", "/", "a/", "/a", "a//b", ".", "./a", "a/..", "../a"] {
+            assert!(check_album_path(bad).is_err(), "accepted '{bad}'");
+        }
     }
 }
 

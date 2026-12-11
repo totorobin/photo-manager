@@ -36,7 +36,8 @@ export default tseslint.config(
     },
   },
   {
-    languageOptions: { globals: globals.browser },
+    // Injected at build time by vite.config.ts (`define`)
+    languageOptions: { globals: { ...globals.browser, __APP_VERSION__: 'readonly' } },
   },
   {
     // Configuration et tests qui tournent dans Node (Playwright, WebdriverIO)

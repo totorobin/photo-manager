@@ -5,6 +5,7 @@
       <RouterView />
     </main>
     <UploadQueuePanel v-if="!queue.isEmpty" />
+    <footer class="app-footer" data-testid="app-version">{{ appVersion }}</footer>
   </div>
 </template>
 
@@ -14,6 +15,7 @@ import UploadQueuePanel from '@/components/upload/UploadQueuePanel.vue';
 import { useUploadQueueStore } from '@/stores/uploadQueue';
 
 const queue = useUploadQueueStore();
+const appVersion = __APP_VERSION__;
 </script>
 
 <style>
@@ -98,5 +100,12 @@ textarea {
   input {
     min-height: 2.75rem;
   }
+}
+
+.app-footer {
+  font-size: 0.7rem;
+  color: #666;
+  text-align: right;
+  padding: 0.5rem 1.5rem;
 }
 </style>

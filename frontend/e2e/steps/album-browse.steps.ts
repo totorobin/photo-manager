@@ -42,3 +42,22 @@ Then('the page should load successfully', async ({ page }) => {
   await expect(page).not.toHaveURL('/connect');
   await expect(page.locator('body')).not.toContainText('Album not found');
 });
+
+When('I delete the album', async ({ page }) => {
+  // The app confirms with a native dialog, which Playwright dismisses (cancels) by default
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.locator('[data-testid="delete-album-btn"]').click();
+});
+
+Then('I should be on the home page', async ({ page }) => {
+  await expect(page).toHaveURL('/');
+  await page.waitForSelector('[data-testid="album-list"]');
+});
+
+Then('the album card {string} should not be listed', async ({ page }, albumId: string) => {
+  await expect(page.locator(`[data-testid="album-card-${albumId}"]`)).toHaveCount(0);
+});
+
+Then('the album card {string} should be listed', async ({ page }, albumId: string) => {
+  await expect(page.locator(`[data-testid="album-card-${albumId}"]`)).toBeVisible();
+});

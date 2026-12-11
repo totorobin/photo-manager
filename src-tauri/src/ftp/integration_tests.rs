@@ -169,6 +169,33 @@ fn creates_a_sub_album_under_its_parent() {
 }
 
 #[test]
+fn deletes_an_album_with_its_photos_thumbs_and_sub_albums() {
+    let Some(creds) = server() else { return };
+    let _guard = serial();
+    RUNTIME.block_on(async {
+        service::create_album(&creds, None, "it-doomed", "À supprimer")
+            .await
+            .expect("album");
+        service::create_album(&creds, Some("it-doomed"), "thumbs", "miniatures")
+            .await
+            .expect("thumbs folder");
+        service::create_album(&creds, Some("it-doomed"), "sub", "Sous-album")
+            .await
+            .expect("sub-album");
+        for folder in ["it-doomed", "it-doomed/thumbs", "it-doomed/sub"] {
+            service::upload_photo(&creds, folder, "it.png", B64.decode(PIXEL_PNG).expect("test image"))
+                .await
+                .expect("photo");
+        }
+
+        service::delete_album(&creds, "it-doomed").await.expect("delete");
+
+        let albums = service::list_albums(&creds).await.expect("list");
+        assert!(albums.iter().all(|a| !a.id.starts_with("it-doomed")));
+    });
+}
+
+#[test]
 fn uploads_reads_lists_and_deletes_a_photo() {
     let Some(creds) = server() else { return };
     let _guard = serial();

@@ -365,15 +365,28 @@ pub async fn upload_photo(
 ) -> Result<String, String> {
     let path = format!("{}/{}", album_id, filename);
     let ftp_path = format!("{}/{}", album_id, filename);
+    let expected = data.len() as u64;
     with_ftp(creds, move |ftp| {
         let path = path.clone();
         let data = data.clone();
         Box::pin(async move {
             let mut reader = data.as_slice();
-            ftp.put_file(&path, &mut reader)
+            let copied = ftp
+                .put_file(&path, &mut reader)
                 .await
-                .map(|_| ())
-                .map_err(|e| format!("FTP upload failed: {e}"))
+                .map_err(|e| format!("FTP upload failed: {e}"))?;
+            // The server must report the size that was sent, otherwise the file is incomplete
+            let stored = ftp
+                .size(path.as_str())
+                .await
+                .map_err(|e| format!("FTP size check failed: {e}"))?;
+            eprintln!("[upload] {path}: {expected} bytes sent, {copied} copied, {stored} stored");
+            if copied as u64 != expected || stored as u64 != expected {
+                return Err(format!(
+                    "FTP upload incomplete for {path}: {expected} bytes sent, {copied} copied, {stored} stored"
+                ));
+            }
+            Ok(())
         })
     })
     .await?;

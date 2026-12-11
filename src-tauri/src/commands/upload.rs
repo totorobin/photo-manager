@@ -26,6 +26,7 @@ pub async fn upload_photo(
     data: String,
 ) -> Result<String, String> {
     let bytes = decode_image(&data)?;
+    eprintln!("[upload] {album_id}/{filename}: {} bytes received", bytes.len());
 
     let creds = state
         .creds

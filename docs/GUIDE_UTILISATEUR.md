@@ -428,6 +428,7 @@ Cliquez sur **⚡** pour ouvrir la fenêtre **Compresser <nom>** :
 | Miniatures non affichées | Pas de dossier `thumbs/` ou nom différent | Créez les miniatures avec le même nom que les photos |
 | Tâche en erreur dans la file | Réseau coupé, serveur saturé, fichier illisible | Cliquez sur **Retry** |
 | Serveur FTP refuse plusieurs connexions | Hébergeur limitant les connexions simultanées | L'application en utilise au maximum 3 ; patientez puis réessayez |
+| `FTP upload incomplete for …: N bytes sent, … stored` | Le serveur n'a pas reçu tout le fichier : le flux a été coupé en route, souvent par un VPN, un antivirus ou un DNS privé actif sur le téléphone | Désactivez le VPN ou le filtrage réseau sur l'appareil, puis cliquez sur **Retry** (le nouvel envoi remplace le fichier partiel si le serveur autorise l'écrasement) |
 
 **Erreur de connexion sous Windows avec `localhost`** : l'application essaie d'abord l'IPv4, puis
 l'IPv6. Si la connexion échoue, indiquez explicitement `127.0.0.1` comme hôte.

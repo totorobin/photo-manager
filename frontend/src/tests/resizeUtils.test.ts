@@ -84,6 +84,11 @@ describe('outputMimeType', () => {
     expect(outputMimeType('webp', 'image/png')).toBe('image/webp');
   });
 
+  it('returns image/jpeg for jpeg format, whatever the source', () => {
+    expect(outputMimeType('jpeg', 'image/png')).toBe('image/jpeg');
+    expect(outputMimeType('jpeg', 'image/webp')).toBe('image/jpeg');
+  });
+
   it('keeps the source mime type when there is no processing', () => {
     expect(outputMimeType('none', 'image/png')).toBe('image/png');
   });
@@ -110,5 +115,12 @@ describe('outputFilename', () => {
 
   it('handles upper-case extensions', () => {
     expect(outputFilename('IMG_0001.JPG', 'webp')).toBe('IMG_0001.webp');
+  });
+
+  it('replaces the extension with .jpg for jpeg format', () => {
+    expect(outputFilename('photo.png', 'jpeg')).toBe('photo.jpg');
+    expect(outputFilename('photo.jpeg', 'jpeg')).toBe('photo.jpg');
+    expect(outputFilename('IMG_0001.HEIC', 'jpeg')).toBe('IMG_0001.jpg');
+    expect(outputFilename('photo', 'jpeg')).toBe('photo.jpg');
   });
 });

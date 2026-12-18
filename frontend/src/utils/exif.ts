@@ -1,4 +1,4 @@
-// EXIF metadata: read it from the original file, keep it in the WebP output.
+// EXIF metadata: read it from the original file, keep it in the WebP or JPEG output.
 // The canvas drops every metadata block, so the TIFF block is copied back by hand.
 
 const EXIF_HEADER = 'Exif\0\0';
@@ -170,4 +170,25 @@ export function injectExifIntoWebp(
   const size = body.length + 4;
   header.set([size & 0xff, (size >> 8) & 0xff, (size >> 16) & 0xff, (size >>> 24) & 0xff], 4);
   return concat([header, body]);
+}
+
+/**
+ * Adds the EXIF block to a JPEG file as an APP1 segment. The segment goes right after the
+ * start-of-image marker, or after the JFIF header (APP0) when the encoder wrote one.
+ * Returns the file unchanged when it is not a JPEG, or when the block does not fit in one segment.
+ */
+export function injectExifIntoJpeg(jpeg: Uint8Array<ArrayBuffer>, tiff: Uint8Array): Uint8Array<ArrayBuffer> {
+  if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) return jpeg;
+  // Segment length counts itself (2 bytes) and the Exif header
+  const length = 2 + EXIF_HEADER.length + tiff.length;
+  if (length > 0xffff) return jpeg;
+
+  let at = 2;
+  if (jpeg[2] === 0xff && jpeg[3] === 0xe0) at += 2 + ((jpeg[4] << 8) | jpeg[5]);
+  const segment = concat([
+    new Uint8Array([0xff, 0xe1, (length >> 8) & 0xff, length & 0xff]),
+    Uint8Array.from(EXIF_HEADER, (c) => c.charCodeAt(0)),
+    tiff,
+  ]);
+  return concat([jpeg.subarray(0, at), segment, jpeg.subarray(at)]);
 }

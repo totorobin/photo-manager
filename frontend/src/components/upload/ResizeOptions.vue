@@ -5,6 +5,7 @@
         <label>Format</label>
         <select data-testid="resize-format" :value="modelValue.format" @change="update('format', ($event.target as HTMLSelectElement).value as ImageFormat)">
           <option value="webp">WebP (recommended)</option>
+          <option value="jpeg">JPEG</option>
           <option value="none">No processing (upload as is)</option>
         </select>
       </div>

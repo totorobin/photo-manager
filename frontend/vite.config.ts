@@ -54,10 +54,10 @@ export default defineConfig({
     strictPort: true,
     // No proxy needed — backend logic runs as Tauri Rust commands
   },
-  // The encoder is only imported by the worker: pre-bundle it at start-up. Otherwise Vite finds it
-  // at the first upload, reloads the page and the upload queue is lost.
+  // The encoders are only imported by the worker: pre-bundle them at start-up. Otherwise Vite finds
+  // them at the first upload, reloads the page and the upload queue is lost.
   optimizeDeps: {
-    include: ['@jsquash/webp/encode.js'],
+    include: ['@jsquash/webp/encode.js', '@jsquash/jpeg/encode.js'],
   },
   build: {
     outDir: 'dist',

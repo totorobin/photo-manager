@@ -180,8 +180,9 @@ export function installTauriMock(): void {
         const filename = str('filename');
         const album = requireAlbum(albumId);
         if (!album.photos.includes(filename)) album.photos.push(filename);
-        // head: first bytes of the file, as a binary string (RIFF...WEBP for WebP)
-        state.lastUpload = { filename, size: bytes.length, head: bytes.slice(0, 12) };
+        // head: first bytes of the file, as a binary string (RIFF...WEBP for WebP, the JPEG
+        // headers, with the progressive frame marker of MozJPEG, for a converted JPEG)
+        state.lastUpload = { filename, size: bytes.length, head: bytes.slice(0, 256) };
         saveState(state);
         return `/photos/${albumId}/${encodeURIComponent(filename)}`;
       }

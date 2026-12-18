@@ -364,10 +364,10 @@ photo. Elles s'appliquent à chaque fichier **avant** l'envoi.
 
 | Option | Valeurs | Défaut (import et compression) | Description |
 |---|---|---|---|
-| Format | WebP, Sans traitement | WebP | Format de sortie (voir ci-dessous) |
+| Format | WebP, JPEG, Sans traitement | WebP | Format de sortie (voir ci-dessous) |
 | Max width (px) | 100 – 10 000 | 2560 | Largeur maximale ; l'image est réduite proportionnellement |
 | Max height (px) | 100 – 10 000 | 2560 | Hauteur maximale ; même principe |
-| Quality | 10 % – 100 % | 82 % | Qualité de compression WebP |
+| Quality | 10 % – 100 % | 82 % | Qualité de compression (WebP ou JPEG) |
 
 Comportement :
 
@@ -377,9 +377,13 @@ Comportement :
 - Format **WebP** (recommandé) : la photo est convertie en WebP et reçoit l'extension `.webp`
   (ex. `IMG_0001.jpg` devient `IMG_0001.webp`). La réduction est faite en plusieurs étapes et une
   légère netteté compense le flou de la réduction.
+- Format **JPEG** : la photo est convertie en JPEG et reçoit l'extension `.jpg`
+  (ex. `IMG_0001.png` devient `IMG_0001.jpg`). Le JPEG est lu par tous les logiciels et appareils,
+  mais à qualité égale le fichier est en général plus lourd qu'en WebP. La réduction et la netteté
+  sont les mêmes qu'en WebP.
 - Les métadonnées EXIF (date de prise de vue, appareil, réglages, et GPS s'il existe) sont
-  conservées dans le WebP, sauf l'orientation qui est remise à « normal » car l'image est déjà
-  redressée.
+  conservées dans le WebP ou le JPEG, sauf l'orientation qui est remise à « normal » car l'image est
+  déjà redressée.
 - Format **Sans traitement** : le fichier est envoyé tel quel, sans conversion ni redimensionnement.
   Le nom de fichier est inchangé. Les options de taille et de qualité sont masquées.
 
@@ -410,8 +414,8 @@ Cliquez sur **⚡** pour ouvrir la fenêtre **Compresser <nom>** :
 2. Réglez les options de redimensionnement (valeurs par défaut : WebP, 2560 × 2560, qualité 82 %).
 3. Cliquez sur **Compresser**. L'application télécharge la photo, la redimensionne, puis envoie la
    version compressée.
-4. Si le nom change (passage à WebP), l'original est supprimé. Sinon, la version compressée
-   **remplace** l'original.
+4. Si le nom change (passage à WebP ou JPEG, ou extension différente), l'original est supprimé.
+   Sinon, la version compressée **remplace** l'original.
 5. Le résultat affiche la nouvelle taille et son pourcentage par rapport à l'original.
 
 > **Attention** : la compression est **irréversible** et ne crée pas de sauvegarde. Gardez une copie

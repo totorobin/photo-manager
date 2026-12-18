@@ -58,6 +58,18 @@ Then('the last upload should be the WebP file {string}', async ({ page }, filena
   expect(upload?.head.slice(8, 12)).toBe('WEBP');
 });
 
+Then('the last upload should be the re-encoded JPEG file {string}', async ({ page }, filename: string) => {
+  // The first JPEG encoding loads the MozJPEG encoder: slower on a CI runner
+  await waitForFirstUpload(page);
+  await expect.poll(() => lastUpload(page), { timeout: 30000 }).not.toBeNull();
+  const upload = await lastUpload(page);
+  expect(upload?.filename).toBe(filename);
+  // JPEG start-of-image marker, then a progressive frame (SOF2, FF C2): written by MozJPEG.
+  // The selected test file is a baseline JPEG (FF C0), so this shows that the photo was encoded.
+  expect(upload?.head.slice(0, 2)).toBe('ÿØ');
+  expect(upload?.head).toContain('\xFF\xC2');
+});
+
 Then('the last upload should be the unprocessed JPEG file {string}', async ({ page }, filename: string) => {
   await expect.poll(() => lastUpload(page), { timeout: 30000 }).not.toBeNull();
   const upload = await lastUpload(page);

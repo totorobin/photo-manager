@@ -22,6 +22,12 @@ Feature: Photo Upload
     And I start the upload
     Then the last upload should be the WebP file "test.webp"
 
+  Scenario: Photos can be converted to JPEG
+    When I upload a test image file
+    And I set the photo format to "jpeg"
+    And I start the upload
+    Then the last upload should be the re-encoded JPEG file "test.jpg"
+
   Scenario: A photo can be uploaded without processing
     When I upload a test image file
     And I set the photo format to "none"

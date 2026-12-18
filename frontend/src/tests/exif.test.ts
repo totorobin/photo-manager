@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { extractExif, exifForResizedImage, injectExifIntoWebp } from '@/utils/exif';
+import { extractExif, exifForResizedImage, injectExifIntoJpeg, injectExifIntoWebp } from '@/utils/exif';
 
 const ascii = (s: string) => Array.from(s, (c) => c.charCodeAt(0));
 const be32 = (n: number) => [(n >>> 24) & 0xff, (n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
@@ -196,5 +196,56 @@ describe('injectExifIntoWebp', () => {
     const body = [...ascii('WEBP'), ...ascii('ICCP'), ...le32(0)];
     const iccFirst = new Uint8Array([...ascii('RIFF'), ...le32(body.length), ...body]);
     expect(injectExifIntoWebp(iccFirst, buildTiff(), 100, 100)).toBe(iccFirst);
+  });
+});
+
+/** JPEG as the encoder writes it: SOI, a JFIF header (APP0) when asked, then the scan. No metadata. */
+function buildPlainJpeg(withJfif = true): Uint8Array<ArrayBuffer> {
+  const jfif = withJfif
+    ? [0xff, 0xe0, 0x00, 0x10, ...ascii('JFIF\0'), 1, 1, 0, 0, 1, 0, 1, 0, 0]
+    : [];
+  return new Uint8Array([0xff, 0xd8, ...jfif, 0xff, 0xda, 0x00, 0x02, 0x00, 0x00]);
+}
+
+describe('injectExifIntoJpeg', () => {
+  it('adds an APP1 segment with the EXIF header and the TIFF block', () => {
+    const tiff = buildTiff();
+    const out = injectExifIntoJpeg(buildPlainJpeg(false), tiff);
+
+    expect([out[0], out[1]]).toEqual([0xff, 0xd8]);
+    expect([out[2], out[3]]).toEqual([0xff, 0xe1]);
+    const length = (out[4] << 8) | out[5];
+    expect(length).toBe(2 + 6 + tiff.length);
+    expect(String.fromCharCode(...out.subarray(6, 12))).toBe('Exif\0\0');
+  });
+
+  it('keeps the JFIF header first, the EXIF segment right after it', () => {
+    const out = injectExifIntoJpeg(buildPlainJpeg(true), buildTiff());
+    // SOI (2 bytes) + APP0 (2 + 16 bytes)
+    expect([out[20], out[21]]).toEqual([0xff, 0xe1]);
+    expect(String.fromCharCode(...out.subarray(6, 11))).toBe('JFIF\0');
+  });
+
+  it('keeps the scan data after the EXIF segment', () => {
+    const jpeg = buildPlainJpeg(true);
+    const out = injectExifIntoJpeg(jpeg, buildTiff());
+    expect(out.subarray(out.length - 6)).toEqual(jpeg.subarray(jpeg.length - 6));
+    expect(out.length).toBe(jpeg.length + 2 + 2 + 6 + buildTiff().length);
+  });
+
+  it('can be read back with extractExif', () => {
+    const tiff = exifForResizedImage(buildTiff(), 2560, 1707)!;
+    const out = injectExifIntoJpeg(buildPlainJpeg(), tiff);
+    expect(Array.from(extractExif(out) ?? [])).toEqual(Array.from(tiff));
+  });
+
+  it('returns the file unchanged when it is not a JPEG', () => {
+    const notJpeg = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0]);
+    expect(injectExifIntoJpeg(notJpeg, buildTiff())).toBe(notJpeg);
+  });
+
+  it('returns the file unchanged when the EXIF block does not fit in one segment', () => {
+    const jpeg = buildPlainJpeg();
+    expect(injectExifIntoJpeg(jpeg, new Uint8Array(65528))).toBe(jpeg);
   });
 });

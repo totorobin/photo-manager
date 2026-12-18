@@ -39,10 +39,16 @@ export function downscaleSteps(origW: number, origH: number, target: Dimensions)
   return steps;
 }
 
-/** MIME type of the uploaded file: WebP when processed, the source type otherwise. */
+/** MIME type and file extension of each format that re-encodes the photo. */
+const ENCODED_FORMATS = {
+  webp: { mime: 'image/webp', extension: 'webp' },
+  jpeg: { mime: 'image/jpeg', extension: 'jpg' },
+} as const;
+
+/** MIME type of the uploaded file: the encoded format when processed, the source type otherwise. */
 export function outputMimeType(format: ResizeOptions['format'], sourceMime: string): string {
   if (format === 'none') return sourceMime || 'application/octet-stream';
-  return 'image/webp';
+  return ENCODED_FORMATS[format].mime;
 }
 
 /** Format a byte count as a human-readable string. */
@@ -56,5 +62,5 @@ export function formatSize(bytes: number): string {
 export function outputFilename(originalName: string, format: ResizeOptions['format']): string {
   if (format === 'none') return originalName;
   const base = originalName.replace(/\.[^.]+$/, '');
-  return `${base}.webp`;
+  return `${base}.${ENCODED_FORMATS[format].extension}`;
 }
